@@ -59,9 +59,10 @@ function validateInventory(actual, expectedIds, expectedSources, promotions) {
   assert(contrastPromotion && contrastPromotion.cve === 'CVE-2026-109358', 'Contrast GHSA was not upgraded to its official CVE');
   const browser = await chromium.launch({channel:'chrome', headless:true});
   const results = [];
+  const widths = [[320, 1], [360, 2], [390, 2], [768, 3], [1024, 4], [1440, 5]];
   await fs.mkdir(output, {recursive:true});
   try {
-    for (const width of [360, 390, 768, 1440]) {
+    for (const [width, columns] of widths) {
       for (const theme of ['light', 'dark']) {
         const page = await browser.newPage({viewport:{width,height:1000}, reducedMotion:'reduce'});
         const errors = [];
@@ -116,9 +117,30 @@ function validateInventory(actual, expectedIds, expectedSources, promotions) {
           assert(await group.locator('.security-advisory-list li').first().isVisible());
           assert(await group.locator('.security-advisory-list a').evaluateAll(links => links.every(link => {
             const bounds = link.getBoundingClientRect();
-            return bounds.width > 0 && bounds.left >= -1 && bounds.right <= innerWidth + 1;
-          })), 'Expanded directory has clipped or hidden links');
-          if (!i) await page.locator('#about-security').screenshot({path:path.join(output, `${width}-${theme}-expanded.png`)});
+            const card = link.closest('li').getBoundingClientRect();
+            return bounds.width > 0 && bounds.left >= card.left - 1 && bounds.right <= card.right + 1
+              && bounds.top >= card.top - 1 && bounds.bottom <= card.bottom + 1 && bounds.right <= innerWidth + 1;
+          })), 'Expanded directory contains links outside their cards');
+          if (!i) {
+            const cards = group.locator('.security-advisory-list > li');
+            const firstRow = await cards.evaluateAll(tiles => {
+              const top = tiles[0].getBoundingClientRect().top;
+              return tiles.filter(tile => Math.abs(tile.getBoundingClientRect().top - top) < 1).length;
+            });
+            assert.equal(firstRow, columns, `Wrong card density at ${width}px`);
+            assert.equal(await cards.first().evaluate(card => getComputedStyle(card).transitionProperty), 'none');
+            await page.locator('#about-security').screenshot({path:path.join(output, `${width}-${theme}-expanded.png`)});
+            if (width === 1440 && theme === 'light') {
+              await page.emulateMedia({reducedMotion:'no-preference'});
+              await cards.first().hover();
+              await page.waitForFunction(() => {
+                const card = document.querySelector('.security-advisory-list > li:hover');
+                return card && getComputedStyle(card).transform !== 'none';
+              });
+              await page.emulateMedia({reducedMotion:'reduce'});
+              assert.equal(await cards.first().evaluate(card => getComputedStyle(card).transform), 'none');
+            }
+          }
           await group.locator('summary').click();
         }
         assert.deepEqual(errors, []);
@@ -143,7 +165,7 @@ function validateInventory(actual, expectedIds, expectedSources, promotions) {
           legacy.directory.push(contrastPromotion.url);
           assert.throws(() => validateInventory(legacy, expectedIds, expectedSources, promotions));
         }
-        results.push({width,theme,cves:actual.ids.length,ghsas:actual.directory.length,featured:actual.featured.length,groups:groups.map(g => `${g.name}: ${g.label}`),...layout});
+        results.push({width,theme,columns,cves:actual.ids.length,ghsas:actual.directory.length,featured:actual.featured.length,groups:groups.map(g => `${g.name}: ${g.label}`),...layout});
         await page.close();
       }
     }

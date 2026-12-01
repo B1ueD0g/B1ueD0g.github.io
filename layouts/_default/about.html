@@ -167,13 +167,14 @@
             {{- $parts := split .title " · " }}
             {{- $name := delimit (after 1 $parts) " · " | strings.TrimPrefix (printf "%s " $vendor.name) | strings.TrimPrefix "· " }}
             <li class="security-cve-entry">
-              <a class="security-source-link security-advisory-name" href="{{ .url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ .title }}：厂商公告">{{ $name }} <span class="security-advisory-arrow" aria-hidden="true">↗</span></a>
               <a class="about-cve-link security-cve-id" href="{{ .cve_url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ index $parts 0 }}：CVE 官方记录">{{ index $parts 0 }}</a>
+              <a class="security-source-link security-advisory-name" href="{{ .url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ .title }}：厂商公告">{{ $name }}&nbsp;<span class="security-advisory-arrow" aria-hidden="true">↗</span></a>
             </li>
             {{- end }}
             {{- range $vendorGHSAs }}
             {{- $parts := split .title " · " }}
-            <li><a class="security-advisory" href="{{ .url }}" target="_blank" rel="noopener noreferrer"><span class="security-advisory-name">{{ delimit (after 1 $parts) " · " }}</span><span class="security-advisory-id">{{ index $parts 0 }}</span><span class="security-advisory-arrow" aria-hidden="true">↗</span></a></li>
+            {{- $name := delimit (after 1 $parts) " · " | strings.TrimPrefix (printf "%s " $vendor.name) | strings.TrimPrefix "· " }}
+            <li><a class="security-advisory" href="{{ .url }}" target="_blank" rel="noopener noreferrer"><span class="security-advisory-id">{{ index $parts 0 }}</span><span class="security-advisory-name">{{ $name }}&nbsp;<span class="security-advisory-arrow" aria-hidden="true">↗</span></span></a></li>
             {{- end }}
           </ul>
         </details>
