@@ -132,9 +132,11 @@
           {{- $publicItems = $publicItems | append . }}
         {{- end }}
       {{- end }}
+      {{- $cves := where $publicItems "cve_url" "ne" nil }}
+      {{- $featured := first 2 $cves }}
+      {{- with $featured }}
       <div class="security-featured-grid">
-        {{- range $publicItems }}
-        {{- if .cve_url }}
+        {{- range . }}
         {{- $parts := split .title " · " }}
         <article class="security-featured-card">
           <span class="security-cve-id">{{ index $parts 0 }}</span>
@@ -145,21 +147,31 @@
           </div>
         </article>
         {{- end }}
-        {{- end }}
       </div>
-      <h3 class="security-directory-title">GitHub Security Advisories</h3>
+      {{- end }}
+      <h3 class="security-directory-title">完整披露目录</h3>
       <div class="security-directory">
-        {{- $items := $publicItems }}
+        {{- $items := (after (len $featured) $cves) | append (where $publicItems "cve_url" "eq" nil) }}
         {{- range $vendor := slice (dict "name" "Privasys" "prefix" "https://github.com/Privasys/") (dict "name" "Veraison" "prefix" "https://github.com/veraison/") (dict "name" "Cocos AI" "prefix" "https://github.com/ultravioletrs/cocos/") (dict "name" "Contrast" "prefix" "https://github.com/edgelesssys/contrast/") }}
         {{- $entries := slice }}
         {{- range $items }}
-          {{- if and (not .cve_url) (hasPrefix .url $vendor.prefix) }}{{ $entries = $entries | append . }}{{- end }}
+          {{- if hasPrefix .url $vendor.prefix }}{{ $entries = $entries | append . }}{{- end }}
         {{- end }}
         {{- if $entries }}
+        {{- $vendorCVEs := where $entries "cve_url" "ne" nil }}
+        {{- $vendorGHSAs := where $entries "cve_url" "eq" nil }}
         <details class="security-vendor-group">
-          <summary><span class="security-vendor-name">{{ $vendor.name }}</span><span class="security-vendor-count">{{ len $entries }} GHSA</span><span class="security-expand" aria-hidden="true">+</span></summary>
+          <summary><span class="security-vendor-name">{{ $vendor.name }}</span><span class="security-vendor-count">{{ with $vendorCVEs }}{{ len . }} CVE{{ end }}{{ if and $vendorCVEs $vendorGHSAs }} · {{ end }}{{ with $vendorGHSAs }}{{ len . }} GHSA{{ end }}</span><span class="security-expand" aria-hidden="true">+</span></summary>
           <ul class="security-advisory-list">
-            {{- range $entries }}
+            {{- range $vendorCVEs }}
+            {{- $parts := split .title " · " }}
+            {{- $name := delimit (after 1 $parts) " · " | strings.TrimPrefix (printf "%s " $vendor.name) | strings.TrimPrefix "· " }}
+            <li class="security-cve-entry">
+              <a class="security-source-link security-advisory-name" href="{{ .url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ .title }}：厂商公告">{{ $name }} <span class="security-advisory-arrow" aria-hidden="true">↗</span></a>
+              <a class="about-cve-link security-cve-id" href="{{ .cve_url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ index $parts 0 }}：CVE 官方记录">{{ index $parts 0 }}</a>
+            </li>
+            {{- end }}
+            {{- range $vendorGHSAs }}
             {{- $parts := split .title " · " }}
             <li><a class="security-advisory" href="{{ .url }}" target="_blank" rel="noopener noreferrer"><span class="security-advisory-name">{{ delimit (after 1 $parts) " · " }}</span><span class="security-advisory-id">{{ index $parts 0 }}</span><span class="security-advisory-arrow" aria-hidden="true">↗</span></a></li>
             {{- end }}

@@ -31,10 +31,10 @@ function validateInventory(actual, expectedIds, expectedSources, promotions) {
   assert.deepEqual(actual.ids.slice().sort(), expectedIds.slice().sort(), 'Wrong CVE inventory');
   assert.deepEqual(actual.sources.slice().sort(), expectedSources.slice().sort(), 'Missing or repeated advisory source');
   for (const promotion of promotions) {
-    const card = actual.cards.find(c => c.id === promotion.cve);
-    assert(card, `Missing CVE: ${promotion.cve}`);
-    assert.equal(card.cve, promotion.cve_url, 'Swapped official CVE URL');
-    assert.equal(card.vendor, promotion.url, 'Wrong vendor advisory');
+    const entry = actual.cveEntries.find(c => c.id === promotion.cve);
+    assert(entry, `Missing CVE: ${promotion.cve}`);
+    assert.equal(entry.cve, promotion.cve_url, 'Swapped official CVE URL');
+    assert.equal(entry.vendor, promotion.url, 'Wrong vendor advisory');
     assert(!actual.directory.includes(promotion.url), `Duplicate GHSA: ${promotion.ghsa}`);
   }
 }
@@ -47,6 +47,7 @@ function validateInventory(actual, expectedIds, expectedSources, promotions) {
   // Verify each card and its two source links against the public inventory.
   const promotions = records.filter(r => r.cve_id).map(r => ({cve:r.cve_id, ghsa:r.ghsa_id, url:r.url, cve_url:`https://www.cve.org/CVERecord?id=${r.cve_id}`}));
   const expectedIds = records.filter(r => r.cve_id).map(r => r.cve_id);
+  const featured = ['CVE-2026-92701', 'CVE-2026-92702'];
   const expectedSources = records.map(r => r.url);
   const directory = records.filter(r => !r.cve_id);
   assert.equal(records.length, 39, 'Current public inventory must contain 39 unique advisories');
@@ -74,9 +75,11 @@ function validateInventory(actual, expectedIds, expectedSources, promotions) {
           ids:[...e.querySelectorAll('.security-cve-id')].map(x => x.textContent.trim()),
           sources:[...e.querySelectorAll('a[href*="/security/advisories/"]')].map(x => x.href),
           directory:[...e.querySelectorAll('.security-advisory')].map(x => x.href),
-          cards:[...e.querySelectorAll('.security-featured-card')].map(x => ({id:x.querySelector('.security-cve-id').textContent.trim(), cve:x.querySelector('.about-cve-link').href, vendor:x.querySelector('.security-source-link').href}))
+          featured:[...e.querySelectorAll('.security-featured-card .security-cve-id')].map(x => x.textContent.trim()),
+          cveEntries:[...e.querySelectorAll('.security-featured-card, .security-cve-entry')].map(x => ({id:x.querySelector('.security-cve-id').textContent.trim(), cve:x.querySelector('.about-cve-link').href, vendor:x.querySelector('.security-source-link').href}))
         }));
         validateInventory(actual, expectedIds, expectedSources, promotions);
+        assert.deepEqual(actual.featured, featured, 'Only the two featured CVEs should appear above the directory');
         assert.equal(actual.directory.length, directory.length);
         for (const [url,version] of ietfUpdates) {
           // The card is itself the anchor, so resolve it by its observed href rather than a descendant.
@@ -89,12 +92,13 @@ function validateInventory(actual, expectedIds, expectedSources, promotions) {
         assert.deepEqual(pending, pendingStandards, 'Unreleased standards were promoted, removed or renamed');
         const publishedWorkTitles = await page.locator('#about-work-panel-published .about-work-title').allTextContents();
         assert(!publishedWorkTitles.some(t => pendingStandards.includes(t.trim())), 'Unreleased standard appeared in the published panel');
-        const groups = await page.locator('.security-vendor-group').evaluateAll(es => es.map(e => ({name:e.querySelector('.security-vendor-name').textContent.trim(), count:e.querySelectorAll('.security-advisory').length, label:e.querySelector('.security-vendor-count').textContent.trim(), open:e.open})));
+        const groups = await page.locator('.security-vendor-group').evaluateAll(es => es.map(e => ({name:e.querySelector('.security-vendor-name').textContent.trim(), cves:e.querySelectorAll('.security-cve-entry').length, ghsas:e.querySelectorAll('.security-advisory').length, label:e.querySelector('.security-vendor-count').textContent.trim(), open:e.open})));
         assert.deepEqual(groups, vendorPrefixes.map(([name,prefix]) => {
-          const count = directory.filter(r => r.url.startsWith(prefix)).length;
-          return {name,count,label:`${count} GHSA`,open:false};
-        }).filter(g => g.count > 0));
-        assert(!groups.some(g => g.name === 'Contrast'), 'Promoted Contrast source remained in the GHSA directory');
+          const cves = promotions.filter(r => r.url.startsWith(prefix) && !featured.includes(r.cve)).length;
+          const ghsas = directory.filter(r => r.url.startsWith(prefix)).length;
+          return {name,cves,ghsas,label:[cves && `${cves} CVE`, ghsas && `${ghsas} GHSA`].filter(Boolean).join(' · '),open:false};
+        }).filter(g => g.cves > 0 || g.ghsas > 0));
+        assert.equal(await page.locator('.security-advisory-list li:visible').count(), 0, 'Directory rows must be hidden by default');
         const layout = await page.evaluate(() => {
           const grid = document.querySelector('.security-featured-grid').getBoundingClientRect();
           const cards = [...document.querySelectorAll('.security-featured-card')];
@@ -103,14 +107,18 @@ function validateInventory(actual, expectedIds, expectedSources, promotions) {
           return {overflow:document.documentElement.scrollWidth > innerWidth + 1, clipped:actions.some(r => r.left < 0 || r.right > innerWidth + 1), tailFillsRow:Math.abs(tail.width - grid.width) <= 1 && Math.abs(tail.x - grid.x) <= 1};
         });
         assert(!layout.overflow && !layout.clipped, 'Security layout overflows or clips');
-        if (expectedIds.length % 2) assert(layout.tailFillsRow, 'Odd CVE tail leaves an empty grid cell');
-        else if (width > 700) assert(!layout.tailFillsRow, 'Even CVE inventory should retain balanced two-column rows');
+        if (width > 700) assert(!layout.tailFillsRow, 'Featured cards should remain balanced in two columns');
         await page.locator('#about-security').screenshot({path:path.join(output, `${width}-${theme}.png`)});
         for (let i=0; i<groups.length; i++) {
           const group = page.locator('.security-vendor-group').nth(i);
           await group.locator('summary').click();
           assert(await group.evaluate(e => e.open), 'Advisory directory did not expand');
-          assert(await group.locator('.security-advisory').first().isVisible());
+          assert(await group.locator('.security-advisory-list li').first().isVisible());
+          assert(await group.locator('.security-advisory-list a').evaluateAll(links => links.every(link => {
+            const bounds = link.getBoundingClientRect();
+            return bounds.width > 0 && bounds.left >= -1 && bounds.right <= innerWidth + 1;
+          })), 'Expanded directory has clipped or hidden links');
+          if (!i) await page.locator('#about-security').screenshot({path:path.join(output, `${width}-${theme}-expanded.png`)});
           await group.locator('summary').click();
         }
         assert.deepEqual(errors, []);
@@ -120,7 +128,7 @@ function validateInventory(actual, expectedIds, expectedSources, promotions) {
           duplicate.sources.push(promotions[0].url);
           assert.throws(() => validateInventory(duplicate, expectedIds, expectedSources, promotions));
           const swapped = structuredClone(actual);
-          swapped.cards.find(c => c.id === promotions[0].cve).cve = promotions[1].cve_url;
+          swapped.cveEntries.find(c => c.id === promotions[0].cve).cve = promotions[1].cve_url;
           assert.throws(() => validateInventory(swapped, expectedIds, expectedSources, promotions));
           const duplicateContrast = structuredClone(actual);
           duplicateContrast.directory.push(contrastPromotion.url);
@@ -131,11 +139,11 @@ function validateInventory(actual, expectedIds, expectedSources, promotions) {
           legacy.sources = legacy.sources.filter(url => !newSources.has(url));
           legacy.directory = legacy.directory.filter(url => !newSources.has(url));
           legacy.ids = legacy.ids.filter(id => id !== contrastPromotion.cve);
-          legacy.cards = legacy.cards.filter(c => c.id !== contrastPromotion.cve);
+          legacy.cveEntries = legacy.cveEntries.filter(c => c.id !== contrastPromotion.cve);
           legacy.directory.push(contrastPromotion.url);
           assert.throws(() => validateInventory(legacy, expectedIds, expectedSources, promotions));
         }
-        results.push({width,theme,cves:actual.ids.length,ghsas:actual.directory.length,groups:groups.map(g => `${g.name}:${g.count}`),...layout});
+        results.push({width,theme,cves:actual.ids.length,ghsas:actual.directory.length,featured:actual.featured.length,groups:groups.map(g => `${g.name}: ${g.label}`),...layout});
         await page.close();
       }
     }
