@@ -1,0 +1,942 @@
+{
+  "checked_at": "2026-12-01T09:05:02+08:00",
+  "audit_date_local": "2026-12-01",
+  "timezone": "Asia/Shanghai",
+  "baseline": "docs/public-security-audit-2026-11-01.json",
+  "coverage": {
+    "account": "B1ueD0g",
+    "method": "Fully paginated published repository advisory metadata. Each listed record has accepted Finder credit. New CVE mappings are independently checked in official CVE records.",
+    "repository_checks": [
+      {
+        "repo": "confidential-containers/trustee",
+        "status": "verified",
+        "api_url": "https://api.github.com/repos/confidential-containers/trustee/security-advisories?state=published&per_page=100",
+        "pages": 1,
+        "published_count": 3,
+        "personal_public_count": 0
+      },
+      {
+        "repo": "edgelesssys/contrast",
+        "status": "verified",
+        "api_url": "https://api.github.com/repos/edgelesssys/contrast/security-advisories?state=published&per_page=100",
+        "pages": 1,
+        "published_count": 16,
+        "personal_public_count": 1
+      },
+      {
+        "repo": "edgelesssys/marblerun",
+        "status": "verified",
+        "api_url": "https://api.github.com/repos/edgelesssys/marblerun/security-advisories?state=published&per_page=100",
+        "pages": 1,
+        "published_count": 6,
+        "personal_public_count": 1
+      },
+      {
+        "repo": "enarx/enarx",
+        "status": "verified",
+        "api_url": "https://api.github.com/repos/enarx/enarx/security-advisories?state=published&per_page=100",
+        "pages": 1,
+        "published_count": 0,
+        "personal_public_count": 0
+      },
+      {
+        "repo": "enarx/steward",
+        "status": "verified",
+        "api_url": "https://api.github.com/repos/enarx/steward/security-advisories?state=published&per_page=100",
+        "pages": 1,
+        "published_count": 0,
+        "personal_public_count": 0
+      },
+      {
+        "repo": "OpenNHP/opennhp",
+        "status": "verified",
+        "api_url": "https://api.github.com/repos/OpenNHP/opennhp/security-advisories?state=published&per_page=100",
+        "pages": 1,
+        "published_count": 16,
+        "personal_public_count": 0
+      },
+      {
+        "repo": "Privasys/enclave-os-mini",
+        "status": "verified",
+        "api_url": "https://api.github.com/repos/Privasys/enclave-os-mini/security-advisories?state=published&per_page=100",
+        "pages": 1,
+        "published_count": 16,
+        "personal_public_count": 14
+      },
+      {
+        "repo": "Privasys/enclave-os-virtual",
+        "status": "verified",
+        "api_url": "https://api.github.com/repos/Privasys/enclave-os-virtual/security-advisories?state=published&per_page=100",
+        "pages": 1,
+        "published_count": 16,
+        "personal_public_count": 10
+      },
+      {
+        "repo": "Privasys/go",
+        "status": "verified",
+        "api_url": "https://api.github.com/repos/Privasys/go/security-advisories?state=published&per_page=100",
+        "pages": 1,
+        "published_count": 1,
+        "personal_public_count": 1
+      },
+      {
+        "repo": "Privasys/ra-tls-clients",
+        "status": "verified",
+        "api_url": "https://api.github.com/repos/Privasys/ra-tls-clients/security-advisories?state=published&per_page=100",
+        "pages": 1,
+        "published_count": 3,
+        "personal_public_count": 1
+      },
+      {
+        "repo": "Privasys/rustls",
+        "status": "verified",
+        "api_url": "https://api.github.com/repos/Privasys/rustls/security-advisories?state=published&per_page=100",
+        "pages": 1,
+        "published_count": 1,
+        "personal_public_count": 1
+      },
+      {
+        "repo": "tpm2-software/tpm2-tss",
+        "status": "verified",
+        "api_url": "https://api.github.com/repos/tpm2-software/tpm2-tss/security-advisories?state=published&per_page=100",
+        "pages": 1,
+        "published_count": 14,
+        "personal_public_count": 0
+      },
+      {
+        "repo": "ultravioletrs/cocos",
+        "status": "verified",
+        "api_url": "https://api.github.com/repos/ultravioletrs/cocos/security-advisories?state=published&per_page=100",
+        "pages": 1,
+        "published_count": 7,
+        "personal_public_count": 3
+      },
+      {
+        "repo": "veraison/services",
+        "status": "verified",
+        "api_url": "https://api.github.com/repos/veraison/services/security-advisories?state=published&per_page=100",
+        "pages": 1,
+        "published_count": 8,
+        "personal_public_count": 8
+      }
+    ],
+    "qualifying_public_records": 40,
+    "included_blog_records": 39,
+    "cve_records": 21,
+    "ghsa_only_records": 18,
+    "new_cve_assignments_for_existing_blog_records": 13
+  },
+  "boundary": [
+    "Public-only inventory for the existing blog entries. This refresh covers GHSA-to-CVE mappings."
+  ],
+  "cve_cross_checks": [
+    {
+      "ghsa_id": "GHSA-322v-xwfj-63cm",
+      "cve_id": "CVE-2026-137018",
+      "state": "PUBLISHED",
+      "published_at": "2026-11-30T16:56:26.458Z",
+      "assigner": "GitHub_M",
+      "matching_ghsa_references": [
+        "https://github.com/Privasys/enclave-os-mini/security/advisories/GHSA-322v-xwfj-63cm"
+      ],
+      "source": "https://cveawg.mitre.org/api/cve/CVE-2026-137018"
+    },
+    {
+      "ghsa_id": "GHSA-m9p9-3hxp-4j6j",
+      "cve_id": "CVE-2026-137019",
+      "state": "PUBLISHED",
+      "published_at": "2026-11-30T17:03:32.642Z",
+      "assigner": "GitHub_M",
+      "matching_ghsa_references": [
+        "https://github.com/Privasys/enclave-os-mini/security/advisories/GHSA-m9p9-3hxp-4j6j"
+      ],
+      "source": "https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2026/137xxx/CVE-2026-137019.json"
+    },
+    {
+      "ghsa_id": "GHSA-ppc4-fg56-x397",
+      "cve_id": "CVE-2026-137020",
+      "state": "PUBLISHED",
+      "published_at": "2026-11-30T17:07:36.404Z",
+      "assigner": "GitHub_M",
+      "matching_ghsa_references": [
+        "https://github.com/Privasys/enclave-os-mini/security/advisories/GHSA-ppc4-fg56-x397"
+      ],
+      "source": "https://cveawg.mitre.org/api/cve/CVE-2026-137020"
+    },
+    {
+      "ghsa_id": "GHSA-6j47-3cm6-9cg6",
+      "cve_id": "CVE-2026-137021",
+      "state": "PUBLISHED",
+      "published_at": "2026-11-30T17:12:15.326Z",
+      "assigner": "GitHub_M",
+      "matching_ghsa_references": [
+        "https://github.com/Privasys/enclave-os-mini/security/advisories/GHSA-6j47-3cm6-9cg6"
+      ],
+      "source": "https://cveawg.mitre.org/api/cve/CVE-2026-137021"
+    },
+    {
+      "ghsa_id": "GHSA-4755-rh6c-694j",
+      "cve_id": "CVE-2026-137022",
+      "state": "PUBLISHED",
+      "published_at": "2026-11-30T17:14:22.751Z",
+      "assigner": "GitHub_M",
+      "matching_ghsa_references": [
+        "https://github.com/Privasys/enclave-os-mini/security/advisories/GHSA-4755-rh6c-694j"
+      ],
+      "source": "https://cveawg.mitre.org/api/cve/CVE-2026-137022"
+    },
+    {
+      "ghsa_id": "GHSA-6f8q-88mv-c8vr",
+      "cve_id": "CVE-2026-137023",
+      "state": "PUBLISHED",
+      "published_at": "2026-11-30T17:17:48.394Z",
+      "assigner": "GitHub_M",
+      "matching_ghsa_references": [
+        "https://github.com/Privasys/enclave-os-mini/security/advisories/GHSA-6f8q-88mv-c8vr"
+      ],
+      "source": "https://cveawg.mitre.org/api/cve/CVE-2026-137023"
+    },
+    {
+      "ghsa_id": "GHSA-qqq3-6c47-684v",
+      "cve_id": "CVE-2026-137024",
+      "state": "PUBLISHED",
+      "published_at": "2026-11-30T17:19:24.095Z",
+      "assigner": "GitHub_M",
+      "matching_ghsa_references": [
+        "https://github.com/Privasys/enclave-os-mini/security/advisories/GHSA-qqq3-6c47-684v"
+      ],
+      "source": "https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2026/137xxx/CVE-2026-137024.json"
+    },
+    {
+      "ghsa_id": "GHSA-xxr6-w252-4ggx",
+      "cve_id": "CVE-2026-137025",
+      "state": "PUBLISHED",
+      "published_at": "2026-11-30T17:23:48.953Z",
+      "assigner": "GitHub_M",
+      "matching_ghsa_references": [
+        "https://github.com/Privasys/enclave-os-mini/security/advisories/GHSA-xxr6-w252-4ggx"
+      ],
+      "source": "https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2026/137xxx/CVE-2026-137025.json"
+    },
+    {
+      "ghsa_id": "GHSA-fmrx-fjqw-37gp",
+      "cve_id": "CVE-2026-137026",
+      "state": "PUBLISHED",
+      "published_at": "2026-11-30T17:25:21.251Z",
+      "assigner": "GitHub_M",
+      "matching_ghsa_references": [
+        "https://github.com/Privasys/enclave-os-mini/security/advisories/GHSA-fmrx-fjqw-37gp"
+      ],
+      "source": "https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2026/137xxx/CVE-2026-137026.json"
+    },
+    {
+      "ghsa_id": "GHSA-f96w-jjf8-xpw3",
+      "cve_id": "CVE-2026-137027",
+      "state": "PUBLISHED",
+      "published_at": "2026-11-30T17:27:31.578Z",
+      "assigner": "GitHub_M",
+      "matching_ghsa_references": [
+        "https://github.com/Privasys/enclave-os-mini/security/advisories/GHSA-f96w-jjf8-xpw3"
+      ],
+      "source": "https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2026/137xxx/CVE-2026-137027.json"
+    },
+    {
+      "ghsa_id": "GHSA-fqrx-3wc2-4g49",
+      "cve_id": "CVE-2026-137028",
+      "state": "PUBLISHED",
+      "published_at": "2026-11-30T17:36:57.022Z",
+      "assigner": "GitHub_M",
+      "matching_ghsa_references": [
+        "https://github.com/Privasys/enclave-os-mini/security/advisories/GHSA-fqrx-3wc2-4g49"
+      ],
+      "source": "https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2026/137xxx/CVE-2026-137028.json"
+    },
+    {
+      "ghsa_id": "GHSA-mrgr-34cc-fcg8",
+      "cve_id": "CVE-2026-137029",
+      "state": "PUBLISHED",
+      "published_at": "2026-11-30T17:38:36.703Z",
+      "assigner": "GitHub_M",
+      "matching_ghsa_references": [
+        "https://github.com/Privasys/enclave-os-mini/security/advisories/GHSA-mrgr-34cc-fcg8"
+      ],
+      "source": "https://cveawg.mitre.org/api/cve/CVE-2026-137029"
+    },
+    {
+      "ghsa_id": "GHSA-wqf9-jfmm-f68v",
+      "cve_id": "CVE-2026-137030",
+      "state": "PUBLISHED",
+      "published_at": "2026-11-30T17:40:47.258Z",
+      "assigner": "GitHub_M",
+      "matching_ghsa_references": [
+        "https://github.com/Privasys/enclave-os-mini/security/advisories/GHSA-wqf9-jfmm-f68v"
+      ],
+      "source": "https://cveawg.mitre.org/api/cve/CVE-2026-137030"
+    }
+  ],
+  "records": [
+    {
+      "ghsa_id": "GHSA-376m-h37w-4rvq",
+      "cve_id": "CVE-2026-109358",
+      "repo": "edgelesssys/contrast",
+      "state": "published",
+      "url": "https://github.com/edgelesssys/contrast/security/advisories/GHSA-376m-h37w-4rvq",
+      "published_at": "2026-09-24T14:14:39Z",
+      "updated_at": "2026-10-26T06:58:05Z",
+      "closed_at": null,
+      "withdrawn_at": null,
+      "credit": {
+        "user": "B1ueD0g",
+        "state": "accepted",
+        "type": "finder"
+      },
+      "display_title": "CVE-2026-109358 · Contrast · 节点安装器权限配置"
+    },
+    {
+      "ghsa_id": "GHSA-322v-xwfj-63cm",
+      "cve_id": "CVE-2026-137018",
+      "repo": "Privasys/enclave-os-mini",
+      "state": "published",
+      "url": "https://github.com/Privasys/enclave-os-mini/security/advisories/GHSA-322v-xwfj-63cm",
+      "published_at": "2026-09-19T16:10:01Z",
+      "updated_at": "2026-11-30T16:49:39Z",
+      "closed_at": null,
+      "withdrawn_at": null,
+      "credit": {
+        "user": "B1ueD0g",
+        "state": "accepted",
+        "type": "finder"
+      },
+      "display_title": "CVE-2026-137018 · Privasys JWT 验证"
+    },
+    {
+      "ghsa_id": "GHSA-4755-rh6c-694j",
+      "cve_id": "CVE-2026-137022",
+      "repo": "Privasys/enclave-os-mini",
+      "state": "published",
+      "url": "https://github.com/Privasys/enclave-os-mini/security/advisories/GHSA-4755-rh6c-694j",
+      "published_at": "2026-09-19T16:09:55Z",
+      "updated_at": "2026-11-30T17:12:40Z",
+      "closed_at": null,
+      "withdrawn_at": null,
+      "credit": {
+        "user": "B1ueD0g",
+        "state": "accepted",
+        "type": "finder"
+      },
+      "display_title": "CVE-2026-137022 · Privasys enclave-os-mini · 首用户管理员授权"
+    },
+    {
+      "ghsa_id": "GHSA-49qm-4pj3-w2c6",
+      "cve_id": "CVE-2026-108265",
+      "repo": "Privasys/enclave-os-mini",
+      "state": "published",
+      "url": "https://github.com/Privasys/enclave-os-mini/security/advisories/GHSA-49qm-4pj3-w2c6",
+      "published_at": "2026-09-03T14:52:22Z",
+      "updated_at": "2026-10-09T20:54:34Z",
+      "closed_at": null,
+      "withdrawn_at": null,
+      "credit": {
+        "user": "B1ueD0g",
+        "state": "accepted",
+        "type": "finder"
+      },
+      "display_title": "CVE-2026-108265 · Privasys enclave-os-mini · RA-TLS 挑战证书绑定"
+    },
+    {
+      "ghsa_id": "GHSA-6f8q-88mv-c8vr",
+      "cve_id": "CVE-2026-137023",
+      "repo": "Privasys/enclave-os-mini",
+      "state": "published",
+      "url": "https://github.com/Privasys/enclave-os-mini/security/advisories/GHSA-6f8q-88mv-c8vr",
+      "published_at": "2026-09-19T16:09:54Z",
+      "updated_at": "2026-11-30T17:15:08Z",
+      "closed_at": null,
+      "withdrawn_at": null,
+      "credit": {
+        "user": "B1ueD0g",
+        "state": "accepted",
+        "type": "finder"
+      },
+      "display_title": "CVE-2026-137023 · Privasys enclave-os-mini · 安全时效校验"
+    },
+    {
+      "ghsa_id": "GHSA-6j47-3cm6-9cg6",
+      "cve_id": "CVE-2026-137021",
+      "repo": "Privasys/enclave-os-mini",
+      "state": "published",
+      "url": "https://github.com/Privasys/enclave-os-mini/security/advisories/GHSA-6j47-3cm6-9cg6",
+      "published_at": "2026-09-19T16:10:00Z",
+      "updated_at": "2026-11-30T17:10:58Z",
+      "closed_at": null,
+      "withdrawn_at": null,
+      "credit": {
+        "user": "B1ueD0g",
+        "state": "accepted",
+        "type": "finder"
+      },
+      "display_title": "CVE-2026-137021 · Privasys enclave-os-mini · AES-GCM nonce 控制"
+    },
+    {
+      "ghsa_id": "GHSA-f96w-jjf8-xpw3",
+      "cve_id": "CVE-2026-137027",
+      "repo": "Privasys/enclave-os-mini",
+      "state": "published",
+      "url": "https://github.com/Privasys/enclave-os-mini/security/advisories/GHSA-f96w-jjf8-xpw3",
+      "published_at": "2026-09-19T16:09:58Z",
+      "updated_at": "2026-11-30T17:26:34Z",
+      "closed_at": null,
+      "withdrawn_at": null,
+      "credit": {
+        "user": "B1ueD0g",
+        "state": "accepted",
+        "type": "finder"
+      },
+      "display_title": "CVE-2026-137027 · Privasys enclave-os-mini · Wasmtime 适配层越界写入"
+    },
+    {
+      "ghsa_id": "GHSA-fmrx-fjqw-37gp",
+      "cve_id": "CVE-2026-137026",
+      "repo": "Privasys/enclave-os-mini",
+      "state": "published",
+      "url": "https://github.com/Privasys/enclave-os-mini/security/advisories/GHSA-fmrx-fjqw-37gp",
+      "published_at": "2026-09-19T16:09:53Z",
+      "updated_at": "2026-11-30T17:24:25Z",
+      "closed_at": null,
+      "withdrawn_at": null,
+      "credit": {
+        "user": "B1ueD0g",
+        "state": "accepted",
+        "type": "finder"
+      },
+      "display_title": "CVE-2026-137026 · Privasys enclave-os-mini · 出站请求阻塞全部应用"
+    },
+    {
+      "ghsa_id": "GHSA-fqrx-3wc2-4g49",
+      "cve_id": "CVE-2026-137028",
+      "repo": "Privasys/enclave-os-mini",
+      "state": "published",
+      "url": "https://github.com/Privasys/enclave-os-mini/security/advisories/GHSA-fqrx-3wc2-4g49",
+      "published_at": "2026-09-19T16:09:59Z",
+      "updated_at": "2026-11-30T17:28:34Z",
+      "closed_at": null,
+      "withdrawn_at": null,
+      "credit": {
+        "user": "B1ueD0g",
+        "state": "accepted",
+        "type": "finder"
+      },
+      "display_title": "CVE-2026-137028 · Privasys enclave-os-mini · 密封 KV 键值绑定"
+    },
+    {
+      "ghsa_id": "GHSA-m9p9-3hxp-4j6j",
+      "cve_id": "CVE-2026-137019",
+      "repo": "Privasys/enclave-os-mini",
+      "state": "published",
+      "url": "https://github.com/Privasys/enclave-os-mini/security/advisories/GHSA-m9p9-3hxp-4j6j",
+      "published_at": "2026-09-19T16:10:00Z",
+      "updated_at": "2026-11-30T17:01:20Z",
+      "closed_at": null,
+      "withdrawn_at": null,
+      "credit": {
+        "user": "B1ueD0g",
+        "state": "accepted",
+        "type": "finder"
+      },
+      "display_title": "CVE-2026-137019 · Privasys enclave-os-mini · FIDO2 角色键覆盖"
+    },
+    {
+      "ghsa_id": "GHSA-mrgr-34cc-fcg8",
+      "cve_id": "CVE-2026-137029",
+      "repo": "Privasys/enclave-os-mini",
+      "state": "published",
+      "url": "https://github.com/Privasys/enclave-os-mini/security/advisories/GHSA-mrgr-34cc-fcg8",
+      "published_at": "2026-09-19T16:09:57Z",
+      "updated_at": "2026-11-30T17:37:51Z",
+      "closed_at": null,
+      "withdrawn_at": null,
+      "credit": {
+        "user": "B1ueD0g",
+        "state": "accepted",
+        "type": "finder"
+      },
+      "display_title": "CVE-2026-137029 · Privasys enclave-os-mini · FIDO2 克隆检测绕过"
+    },
+    {
+      "ghsa_id": "GHSA-ppc4-fg56-x397",
+      "cve_id": "CVE-2026-137020",
+      "repo": "Privasys/enclave-os-mini",
+      "state": "published",
+      "url": "https://github.com/Privasys/enclave-os-mini/security/advisories/GHSA-ppc4-fg56-x397",
+      "published_at": "2026-09-19T16:09:52Z",
+      "updated_at": "2026-11-30T17:06:16Z",
+      "closed_at": null,
+      "withdrawn_at": null,
+      "credit": {
+        "user": "B1ueD0g",
+        "state": "accepted",
+        "type": "finder"
+      },
+      "display_title": "CVE-2026-137020 · Privasys enclave-os-mini · 资助方消息认证"
+    },
+    {
+      "ghsa_id": "GHSA-qqq3-6c47-684v",
+      "cve_id": "CVE-2026-137024",
+      "repo": "Privasys/enclave-os-mini",
+      "state": "published",
+      "url": "https://github.com/Privasys/enclave-os-mini/security/advisories/GHSA-qqq3-6c47-684v",
+      "published_at": "2026-09-19T16:09:56Z",
+      "updated_at": "2026-11-30T17:18:19Z",
+      "closed_at": null,
+      "withdrawn_at": null,
+      "credit": {
+        "user": "B1ueD0g",
+        "state": "accepted",
+        "type": "finder"
+      },
+      "display_title": "CVE-2026-137024 · Privasys enclave-os-mini · 配置授权绕过"
+    },
+    {
+      "ghsa_id": "GHSA-wqf9-jfmm-f68v",
+      "cve_id": "CVE-2026-137030",
+      "repo": "Privasys/enclave-os-mini",
+      "state": "published",
+      "url": "https://github.com/Privasys/enclave-os-mini/security/advisories/GHSA-wqf9-jfmm-f68v",
+      "published_at": "2026-09-19T16:09:57Z",
+      "updated_at": "2026-11-30T17:39:25Z",
+      "closed_at": null,
+      "withdrawn_at": null,
+      "credit": {
+        "user": "B1ueD0g",
+        "state": "accepted",
+        "type": "finder"
+      },
+      "display_title": "CVE-2026-137030 · Privasys enclave-os-mini · JWT 有效期约束"
+    },
+    {
+      "ghsa_id": "GHSA-xxr6-w252-4ggx",
+      "cve_id": "CVE-2026-137025",
+      "repo": "Privasys/enclave-os-mini",
+      "state": "published",
+      "url": "https://github.com/Privasys/enclave-os-mini/security/advisories/GHSA-xxr6-w252-4ggx",
+      "published_at": "2026-09-19T16:09:53Z",
+      "updated_at": "2026-11-30T17:20:17Z",
+      "closed_at": null,
+      "withdrawn_at": null,
+      "credit": {
+        "user": "B1ueD0g",
+        "state": "accepted",
+        "type": "finder"
+      },
+      "display_title": "CVE-2026-137025 · Privasys enclave-os-mini · HTTP 请求堆内存耗尽"
+    },
+    {
+      "ghsa_id": "GHSA-2w6f-8xrm-f9xw",
+      "cve_id": null,
+      "repo": "Privasys/enclave-os-virtual",
+      "state": "published",
+      "url": "https://github.com/Privasys/enclave-os-virtual/security/advisories/GHSA-2w6f-8xrm-f9xw",
+      "published_at": "2026-10-20T21:56:48Z",
+      "updated_at": "2026-10-20T21:56:48Z",
+      "closed_at": null,
+      "withdrawn_at": null,
+      "credit": {
+        "user": "B1ueD0g",
+        "state": "accepted",
+        "type": "finder"
+      },
+      "display_title": "GHSA-2w6f-8xrm-f9xw · Privasys enclave-os-virtual · 默认未认证的模型加载与卸载接口"
+    },
+    {
+      "ghsa_id": "GHSA-4456-rr46-r7v6",
+      "cve_id": null,
+      "repo": "Privasys/enclave-os-virtual",
+      "state": "published",
+      "url": "https://github.com/Privasys/enclave-os-virtual/security/advisories/GHSA-4456-rr46-r7v6",
+      "published_at": "2026-10-20T21:56:52Z",
+      "updated_at": "2026-10-20T21:56:52Z",
+      "closed_at": null,
+      "withdrawn_at": null,
+      "credit": {
+        "user": "B1ueD0g",
+        "state": "accepted",
+        "type": "finder"
+      },
+      "display_title": "GHSA-4456-rr46-r7v6 · Privasys enclave-os-virtual · 全集群 enclave bearer 注入每个容器环境"
+    },
+    {
+      "ghsa_id": "GHSA-4pqf-h3v4-fq3c",
+      "cve_id": null,
+      "repo": "Privasys/enclave-os-virtual",
+      "state": "published",
+      "url": "https://github.com/Privasys/enclave-os-virtual/security/advisories/GHSA-4pqf-h3v4-fq3c",
+      "published_at": "2026-10-20T21:56:51Z",
+      "updated_at": "2026-10-20T21:56:51Z",
+      "closed_at": null,
+      "withdrawn_at": null,
+      "credit": {
+        "user": "B1ueD0g",
+        "state": "accepted",
+        "type": "finder"
+      },
+      "display_title": "GHSA-4pqf-h3v4-fq3c · Privasys enclave-os-virtual · JWT 与属性凭证有效期校验可跳过"
+    },
+    {
+      "ghsa_id": "GHSA-58mm-x75f-qv9h",
+      "cve_id": null,
+      "repo": "Privasys/enclave-os-virtual",
+      "state": "published",
+      "url": "https://github.com/Privasys/enclave-os-virtual/security/advisories/GHSA-58mm-x75f-qv9h",
+      "published_at": "2026-10-20T21:56:46Z",
+      "updated_at": "2026-10-20T21:56:46Z",
+      "closed_at": null,
+      "withdrawn_at": null,
+      "credit": {
+        "user": "B1ueD0g",
+        "state": "accepted",
+        "type": "finder"
+      },
+      "display_title": "GHSA-58mm-x75f-qv9h · Privasys enclave-os-virtual · 未知 JWT key ID 阻塞令牌验证"
+    },
+    {
+      "ghsa_id": "GHSA-83wg-c3jj-cf77",
+      "cve_id": null,
+      "repo": "Privasys/enclave-os-virtual",
+      "state": "published",
+      "url": "https://github.com/Privasys/enclave-os-virtual/security/advisories/GHSA-83wg-c3jj-cf77",
+      "published_at": "2026-10-20T21:56:47Z",
+      "updated_at": "2026-10-20T21:56:47Z",
+      "closed_at": null,
+      "withdrawn_at": null,
+      "credit": {
+        "user": "B1ueD0g",
+        "state": "accepted",
+        "type": "finder"
+      },
+      "display_title": "GHSA-83wg-c3jj-cf77 · Privasys enclave-os-virtual · 请求路径指标标签造成内存无界增长"
+    },
+    {
+      "ghsa_id": "GHSA-gh56-wjpj-xppq",
+      "cve_id": null,
+      "repo": "Privasys/enclave-os-virtual",
+      "state": "published",
+      "url": "https://github.com/Privasys/enclave-os-virtual/security/advisories/GHSA-gh56-wjpj-xppq",
+      "published_at": "2026-10-20T21:56:50Z",
+      "updated_at": "2026-10-20T21:56:50Z",
+      "closed_at": null,
+      "withdrawn_at": null,
+      "credit": {
+        "user": "B1ueD0g",
+        "state": "accepted",
+        "type": "finder"
+      },
+      "display_title": "GHSA-gh56-wjpj-xppq · Privasys enclave-os-virtual · 缺失应用身份或所有者配置时的授权绕过"
+    },
+    {
+      "ghsa_id": "GHSA-j83r-456j-5qj2",
+      "cve_id": null,
+      "repo": "Privasys/enclave-os-virtual",
+      "state": "published",
+      "url": "https://github.com/Privasys/enclave-os-virtual/security/advisories/GHSA-j83r-456j-5qj2",
+      "published_at": "2026-10-20T21:56:45Z",
+      "updated_at": "2026-10-20T21:56:45Z",
+      "closed_at": null,
+      "withdrawn_at": null,
+      "credit": {
+        "user": "B1ueD0g",
+        "state": "accepted",
+        "type": "finder"
+      },
+      "display_title": "GHSA-j83r-456j-5qj2 · Privasys enclave-os-virtual · 未认证会话引导缺乏数量限制"
+    },
+    {
+      "ghsa_id": "GHSA-p5fp-g94g-g9m9",
+      "cve_id": "CVE-2026-108268",
+      "repo": "Privasys/enclave-os-virtual",
+      "state": "published",
+      "url": "https://github.com/Privasys/enclave-os-virtual/security/advisories/GHSA-p5fp-g94g-g9m9",
+      "published_at": "2026-09-03T14:52:24Z",
+      "updated_at": "2026-10-09T21:12:40Z",
+      "closed_at": null,
+      "withdrawn_at": null,
+      "credit": {
+        "user": "B1ueD0g",
+        "state": "accepted",
+        "type": "finder"
+      },
+      "display_title": "CVE-2026-108268 · Privasys enclave-os-virtual · RA-TLS 挑战证书绑定"
+    },
+    {
+      "ghsa_id": "GHSA-qp28-6j56-j83v",
+      "cve_id": null,
+      "repo": "Privasys/enclave-os-virtual",
+      "state": "published",
+      "url": "https://github.com/Privasys/enclave-os-virtual/security/advisories/GHSA-qp28-6j56-j83v",
+      "published_at": "2026-10-20T21:56:43Z",
+      "updated_at": "2026-10-20T21:56:43Z",
+      "closed_at": null,
+      "withdrawn_at": null,
+      "credit": {
+        "user": "B1ueD0g",
+        "state": "accepted",
+        "type": "finder"
+      },
+      "display_title": "GHSA-qp28-6j56-j83v · Privasys enclave-os-virtual · CBOR 超大长度导致管理进程终止"
+    },
+    {
+      "ghsa_id": "GHSA-qrvp-grrm-qpqv",
+      "cve_id": null,
+      "repo": "Privasys/enclave-os-virtual",
+      "state": "published",
+      "url": "https://github.com/Privasys/enclave-os-virtual/security/advisories/GHSA-qrvp-grrm-qpqv",
+      "published_at": "2026-10-20T21:56:53Z",
+      "updated_at": "2026-10-20T21:56:53Z",
+      "closed_at": null,
+      "withdrawn_at": null,
+      "credit": {
+        "user": "B1ueD0g",
+        "state": "accepted",
+        "type": "finder"
+      },
+      "display_title": "GHSA-qrvp-grrm-qpqv · Privasys enclave-os-virtual · 镜像标签授予任意宿主设备与可写挂载权限"
+    },
+    {
+      "ghsa_id": "GHSA-7jfw-53rm-phh2",
+      "cve_id": "CVE-2026-108267",
+      "repo": "Privasys/go",
+      "state": "published",
+      "url": "https://github.com/Privasys/go/security/advisories/GHSA-7jfw-53rm-phh2",
+      "published_at": "2026-09-03T14:52:18Z",
+      "updated_at": "2026-10-09T21:10:43Z",
+      "closed_at": null,
+      "withdrawn_at": null,
+      "credit": {
+        "user": "B1ueD0g",
+        "state": "accepted",
+        "type": "finder"
+      },
+      "display_title": "CVE-2026-108267 · Privasys Go fork · RA-TLS 会话绑定"
+    },
+    {
+      "ghsa_id": "GHSA-5qrc-v874-mxvx",
+      "cve_id": "CVE-2026-108269",
+      "repo": "Privasys/ra-tls-clients",
+      "state": "published",
+      "url": "https://github.com/Privasys/ra-tls-clients/security/advisories/GHSA-5qrc-v874-mxvx",
+      "published_at": "2026-09-03T14:52:20Z",
+      "updated_at": "2026-10-09T21:14:18Z",
+      "closed_at": null,
+      "withdrawn_at": null,
+      "credit": {
+        "user": "B1ueD0g",
+        "state": "accepted",
+        "type": "finder"
+      },
+      "display_title": "CVE-2026-108269 · Privasys ra-tls-clients · RA-TLS 远程证明验证"
+    },
+    {
+      "ghsa_id": "GHSA-j6qv-435v-r492",
+      "cve_id": "CVE-2026-108266",
+      "repo": "Privasys/rustls",
+      "state": "published",
+      "url": "https://github.com/Privasys/rustls/security/advisories/GHSA-j6qv-435v-r492",
+      "published_at": "2026-09-03T13:11:43Z",
+      "updated_at": "2026-10-09T20:59:03Z",
+      "closed_at": null,
+      "withdrawn_at": null,
+      "credit": {
+        "user": "B1ueD0g",
+        "state": "accepted",
+        "type": "finder"
+      },
+      "display_title": "CVE-2026-108266 · Privasys rustls fork · RA-TLS 会话绑定"
+    },
+    {
+      "ghsa_id": "GHSA-4px3-wj2x-xx47",
+      "cve_id": "CVE-2026-92701",
+      "repo": "ultravioletrs/cocos",
+      "state": "published",
+      "url": "https://github.com/ultravioletrs/cocos/security/advisories/GHSA-4px3-wj2x-xx47",
+      "published_at": "2026-08-16T17:13:15Z",
+      "updated_at": "2026-09-18T15:41:03Z",
+      "closed_at": null,
+      "withdrawn_at": null,
+      "credit": {
+        "user": "B1ueD0g",
+        "state": "accepted",
+        "type": "finder"
+      },
+      "display_title": "CVE-2026-92701 · Cocos AI / Intel TDX"
+    },
+    {
+      "ghsa_id": "GHSA-4r6g-mp48-j2rw",
+      "cve_id": "CVE-2026-92702",
+      "repo": "ultravioletrs/cocos",
+      "state": "published",
+      "url": "https://github.com/ultravioletrs/cocos/security/advisories/GHSA-4r6g-mp48-j2rw",
+      "published_at": "2026-08-16T17:12:07Z",
+      "updated_at": "2026-09-18T15:42:38Z",
+      "closed_at": null,
+      "withdrawn_at": null,
+      "credit": {
+        "user": "B1ueD0g",
+        "state": "accepted",
+        "type": "finder"
+      },
+      "display_title": "CVE-2026-92702 · Cocos AI / AMD SEV-SNP"
+    },
+    {
+      "ghsa_id": "GHSA-j7r9-wq7m-6hcp",
+      "cve_id": null,
+      "repo": "ultravioletrs/cocos",
+      "state": "published",
+      "url": "https://github.com/ultravioletrs/cocos/security/advisories/GHSA-j7r9-wq7m-6hcp",
+      "published_at": "2026-08-16T17:12:54Z",
+      "updated_at": "2026-08-16T17:12:54Z",
+      "closed_at": null,
+      "withdrawn_at": null,
+      "credit": {
+        "user": "B1ueD0g",
+        "state": "accepted",
+        "type": "finder"
+      },
+      "display_title": "GHSA-j7r9-wq7m-6hcp · Cocos AI · 握手后证明绑定"
+    },
+    {
+      "ghsa_id": "GHSA-86rg-3pxr-6h8c",
+      "cve_id": null,
+      "repo": "veraison/services",
+      "state": "published",
+      "url": "https://github.com/veraison/services/security/advisories/GHSA-86rg-3pxr-6h8c",
+      "published_at": "2026-10-16T15:20:05Z",
+      "updated_at": "2026-10-16T15:20:05Z",
+      "closed_at": null,
+      "withdrawn_at": null,
+      "credit": {
+        "user": "B1ueD0g",
+        "state": "accepted",
+        "type": "finder"
+      },
+      "display_title": "GHSA-86rg-3pxr-6h8c · Veraison · Parsec 会话 nonce 绑定"
+    },
+    {
+      "ghsa_id": "GHSA-9rfg-55gm-hwvw",
+      "cve_id": null,
+      "repo": "veraison/services",
+      "state": "published",
+      "url": "https://github.com/veraison/services/security/advisories/GHSA-9rfg-55gm-hwvw",
+      "published_at": "2026-10-01T04:45:01Z",
+      "updated_at": "2026-10-01T04:45:01Z",
+      "closed_at": null,
+      "withdrawn_at": null,
+      "credit": {
+        "user": "B1ueD0g",
+        "state": "accepted",
+        "type": "finder"
+      },
+      "display_title": "GHSA-9rfg-55gm-hwvw · Veraison · 证明数据大小限制"
+    },
+    {
+      "ghsa_id": "GHSA-ccfw-q8vr-cww3",
+      "cve_id": null,
+      "repo": "veraison/services",
+      "state": "published",
+      "url": "https://github.com/veraison/services/security/advisories/GHSA-ccfw-q8vr-cww3",
+      "published_at": "2026-10-01T04:45:51Z",
+      "updated_at": "2026-10-01T04:45:51Z",
+      "closed_at": null,
+      "withdrawn_at": null,
+      "credit": {
+        "user": "B1ueD0g",
+        "state": "accepted",
+        "type": "finder"
+      },
+      "display_title": "GHSA-ccfw-q8vr-cww3 · Veraison · KV 存储敏感值日志泄露"
+    },
+    {
+      "ghsa_id": "GHSA-cxxj-pvvx-6xcv",
+      "cve_id": null,
+      "repo": "veraison/services",
+      "state": "published",
+      "url": "https://github.com/veraison/services/security/advisories/GHSA-cxxj-pvvx-6xcv",
+      "published_at": "2026-10-01T04:48:12Z",
+      "updated_at": "2026-10-01T04:48:13Z",
+      "closed_at": null,
+      "withdrawn_at": null,
+      "credit": {
+        "user": "B1ueD0g",
+        "state": "accepted",
+        "type": "finder"
+      },
+      "display_title": "GHSA-cxxj-pvvx-6xcv · Veraison · 管理接口内部错误信息泄露"
+    },
+    {
+      "ghsa_id": "GHSA-ffg7-hfjp-rj7v",
+      "cve_id": null,
+      "repo": "veraison/services",
+      "state": "published",
+      "url": "https://github.com/veraison/services/security/advisories/GHSA-ffg7-hfjp-rj7v",
+      "published_at": "2026-10-01T04:47:08Z",
+      "updated_at": "2026-10-01T04:47:08Z",
+      "closed_at": null,
+      "withdrawn_at": null,
+      "credit": {
+        "user": "B1ueD0g",
+        "state": "accepted",
+        "type": "finder"
+      },
+      "display_title": "GHSA-ffg7-hfjp-rj7v · Veraison · 策略有效性校验"
+    },
+    {
+      "ghsa_id": "GHSA-jj9v-7353-35cv",
+      "cve_id": null,
+      "repo": "veraison/services",
+      "state": "published",
+      "url": "https://github.com/veraison/services/security/advisories/GHSA-jj9v-7353-35cv",
+      "published_at": "2026-10-01T04:43:40Z",
+      "updated_at": "2026-10-12T09:10:18Z",
+      "closed_at": null,
+      "withdrawn_at": null,
+      "credit": {
+        "user": "B1ueD0g",
+        "state": "accepted",
+        "type": "finder"
+      },
+      "display_title": "GHSA-jj9v-7353-35cv · Veraison · RIOT 信任锚绕过"
+    },
+    {
+      "ghsa_id": "GHSA-pv6g-4385-q8c8",
+      "cve_id": null,
+      "repo": "veraison/services",
+      "state": "published",
+      "url": "https://github.com/veraison/services/security/advisories/GHSA-pv6g-4385-q8c8",
+      "published_at": "2026-10-01T04:49:38Z",
+      "updated_at": "2026-10-01T04:49:39Z",
+      "closed_at": null,
+      "withdrawn_at": null,
+      "credit": {
+        "user": "B1ueD0g",
+        "state": "accepted",
+        "type": "finder"
+      },
+      "display_title": "GHSA-pv6g-4385-q8c8 · Veraison · CoRIM 证书信任链校验"
+    },
+    {
+      "ghsa_id": "GHSA-q46g-34w4-vhmp",
+      "cve_id": null,
+      "repo": "veraison/services",
+      "state": "published",
+      "url": "https://github.com/veraison/services/security/advisories/GHSA-q46g-34w4-vhmp",
+      "published_at": "2026-10-01T04:42:35Z",
+      "updated_at": "2026-10-12T09:11:43Z",
+      "closed_at": null,
+      "withdrawn_at": null,
+      "credit": {
+        "user": "B1ueD0g",
+        "state": "accepted",
+        "type": "finder"
+      },
+      "display_title": "GHSA-q46g-34w4-vhmp · Veraison · TPM 畸形输入拒绝服务"
+    }
+  ]
+}

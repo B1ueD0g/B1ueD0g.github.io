@@ -15,7 +15,11 @@ const vendorPrefixes = [
   ['Cocos AI', 'https://github.com/ultravioletrs/cocos/'],
   ['Contrast', 'https://github.com/edgelesssys/contrast/']
 ];
-const expectedCves = ['CVE-2026-92701', 'CVE-2026-92702', 'CVE-2026-109358', ...Array.from({length:5}, (_, i) => `CVE-2026-${108265 + i}`)].sort();
+const expectedCves = [
+  'CVE-2026-92701', 'CVE-2026-92702', 'CVE-2026-109358',
+  ...Array.from({length:5}, (_, i) => `CVE-2026-${108265 + i}`),
+  ...Array.from({length:13}, (_, i) => `CVE-2026-${137018 + i}`)
+].sort();
 const newGhsas = ['GHSA-qp28-6j56-j83v', 'GHSA-j83r-456j-5qj2', 'GHSA-58mm-x75f-qv9h', 'GHSA-83wg-c3jj-cf77', 'GHSA-2w6f-8xrm-f9xw', 'GHSA-gh56-wjpj-xppq', 'GHSA-4pqf-h3v4-fq3c', 'GHSA-4456-rr46-r7v6', 'GHSA-qrvp-grrm-qpqv'];
 const ietfUpdates = [
   ['https://datatracker.ietf.org/doc/draft-bu-agentproto-security-principal-binding/', '-08 · 2026-10-13'],
@@ -37,18 +41,18 @@ function validateInventory(actual, expectedIds, expectedSources, promotions) {
 
 (async () => {
   const ledger = JSON.parse(await fs.readFile(path.join(__dirname, '../docs/profile-refresh-2026-10-04.json'), 'utf8'));
-  const inventory = JSON.parse(await fs.readFile(path.join(__dirname, '../docs/public-security-audit-2026-11-01.json'), 'utf8'));
+  const inventory = JSON.parse(await fs.readFile(path.join(__dirname, '../docs/public-security-audit-2026-12-01.json'), 'utf8'));
   const records = inventory.records;
   assert.deepEqual(ledger.security_promotions.map(p => p.cve).sort(), Array.from({length:5}, (_, i) => `CVE-2026-${108265 + i}`));
-  // Every CVE card is checked, including the new Contrast promotion and the original Cocos records.
+  // Verify each card and its two source links against the public inventory.
   const promotions = records.filter(r => r.cve_id).map(r => ({cve:r.cve_id, ghsa:r.ghsa_id, url:r.url, cve_url:`https://www.cve.org/CVERecord?id=${r.cve_id}`}));
   const expectedIds = records.filter(r => r.cve_id).map(r => r.cve_id);
   const expectedSources = records.map(r => r.url);
   const directory = records.filter(r => !r.cve_id);
   assert.equal(records.length, 39, 'Current public inventory must contain 39 unique advisories');
   assert.equal(new Set(expectedSources).size, 39, 'Public inventory contains duplicate vendor sources');
-  assert.deepEqual(expectedIds.slice().sort(), expectedCves, 'Current public inventory must contain the verified eight CVEs');
-  assert.equal(directory.length, 31, 'Current public inventory must contain 31 GHSA-only entries');
+  assert.deepEqual(expectedIds.slice().sort(), expectedCves, 'Current public inventory must contain the verified 21 CVEs');
+  assert.equal(directory.length, 18, 'Current public inventory must contain 18 GHSA-only entries');
   assert.deepEqual(records.filter(r => newGhsas.includes(r.ghsa_id)).map(r => r.ghsa_id).sort(), newGhsas.slice().sort(), 'New public GHSA set is incomplete');
   const contrastPromotion = promotions.find(p => p.ghsa === 'GHSA-376m-h37w-4rvq');
   assert(contrastPromotion && contrastPromotion.cve === 'CVE-2026-109358', 'Contrast GHSA was not upgraded to its official CVE');
@@ -137,6 +141,6 @@ function validateInventory(actual, expectedIds, expectedSources, promotions) {
     }
   } finally { await browser.close(); }
   await fs.writeFile(path.join(output,'results.json'), JSON.stringify(results,null,2));
-  console.log(`PASS: ${promotions.length} verified CVE mappings and 31 GHSA-only entries; ${results.length} rendered viewport/theme cases; IETF revisions and pending standards retained; duplicate-source, swapped-URL and legacy-inventory negative controls rejected.`);
+  console.log(`PASS: ${promotions.length} verified CVE mappings and ${directory.length} GHSA-only entries; ${results.length} rendered viewport/theme cases; IETF revisions and pending standards retained; duplicate-source, swapped-URL and legacy-inventory negative controls rejected.`);
   console.log(JSON.stringify(results));
 })().catch(error => { console.error(error); process.exitCode=1; });

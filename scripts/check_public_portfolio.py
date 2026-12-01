@@ -14,13 +14,17 @@ import tempfile
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
-AUDIT = ROOT / "docs/public-security-audit-2026-11-01.json"
+AUDIT = ROOT / "docs/public-security-audit-2026-12-01.json"
+PREVIOUS_AUDIT = ROOT / "docs/public-security-audit-2026-11-01.json"
 LEGACY_AUDIT = ROOT / "docs/public-security-audit-2026-10-17.json"
 REFRESH = ROOT / "docs/portfolio-refresh-2026-10-17.json"
+NEW_CVES = {f"CVE-2026-{number}" for number in range(137018, 137031)}
 EXPECTED_CVES = {
     "CVE-2026-92701", "CVE-2026-92702", "CVE-2026-109358",
     *(f"CVE-2026-{108265 + offset}" for offset in range(5)),
+    *NEW_CVES,
 }
+INVENTORY_COUNTS_ERROR = "Wrong current inventory counts: expected 39 public, 21 CVE, 18 GHSA-only"
 NEW_GHSAS = {
     "GHSA-qp28-6j56-j83v", "GHSA-j83r-456j-5qj2", "GHSA-58mm-x75f-qv9h",
     "GHSA-83wg-c3jj-cf77", "GHSA-2w6f-8xrm-f9xw", "GHSA-gh56-wjpj-xppq",
@@ -92,8 +96,8 @@ def validate(data, audit, refresh):
     errors = []
     records = audit["records"]
     items = data["security"]["items"]
-    if len(records) != 39 or sum(bool(r.get("cve_id")) for r in records) != 8 or sum(not r.get("cve_id") for r in records) != 31:
-        errors.append("Wrong current inventory counts: expected 39 public, 8 CVE, 31 GHSA-only")
+    if len(records) != 39 or sum(bool(r.get("cve_id")) for r in records) != 21 or sum(not r.get("cve_id") for r in records) != 18:
+        errors.append(INVENTORY_COUNTS_ERROR)
     if {r["cve_id"] for r in records if r.get("cve_id")} != EXPECTED_CVES:
         errors.append("Wrong current CVE identifier set")
     new_records = [r for r in records if r["ghsa_id"] in NEW_GHSAS]
@@ -104,6 +108,16 @@ def validate(data, audit, refresh):
     if len({r["url"] for r in records}) != len(records):
         errors.append("Duplicate source in public inventory")
     sources = {r["url"]: r for r in records}
+    new_cve_records = {r["cve_id"]: r for r in records if r.get("cve_id") in NEW_CVES}
+    cross_checks = audit.get("cve_cross_checks", [])
+    if Counter(check.get("cve_id") for check in cross_checks) != Counter(NEW_CVES) or any(
+        check.get("state") != "PUBLISHED"
+        or not check.get("published_at")
+        or check.get("ghsa_id") != new_cve_records.get(check.get("cve_id"), {}).get("ghsa_id")
+        or new_cve_records.get(check.get("cve_id"), {}).get("url") not in check.get("matching_ghsa_references", [])
+        for check in cross_checks
+    ):
+        errors.append("New CVE records lack matching published official references")
     for record in records:
         if record.get("state") != "published" or record.get("closed_at") or record.get("withdrawn_at"):
             errors.append("Inventory contains a non-public or withdrawn report")
@@ -218,7 +232,7 @@ def main():
     assert "Desktop media interview entry missing or misclassified" in validate(bad, audit, refresh)
     negative_count += 1
     legacy_audit = json.loads(LEGACY_AUDIT.read_text())
-    assert "Wrong current inventory counts: expected 39 public, 8 CVE, 31 GHSA-only" in validate(data, legacy_audit, refresh)
+    assert INVENTORY_COUNTS_ERROR in validate(data, legacy_audit, refresh)
     negative_count += 1
     legacy_data = deepcopy(data)
     old_sources = {r["url"]: r for r in legacy_audit["records"]}
@@ -231,6 +245,13 @@ def main():
         else:
             item.pop("cve_url", None)
     assert "Portfolio differs from the verified public inventory" in validate(legacy_data, audit, refresh)
+    negative_count += 1
+    previous_audit = json.loads(PREVIOUS_AUDIT.read_text())
+    assert INVENTORY_COUNTS_ERROR in validate(data, previous_audit, refresh)
+    negative_count += 1
+    bad = deepcopy(audit)
+    bad["cve_cross_checks"][0]["matching_ghsa_references"] = bad["cve_cross_checks"][1]["matching_ghsa_references"]
+    assert "New CVE records lack matching published official references" in validate(data, bad, refresh)
     negative_count += 1
     bad = deepcopy(data)
     contrast = next(x for x in bad["security"]["items"] if x["url"].endswith("GHSA-376m-h37w-4rvq"))
@@ -248,7 +269,7 @@ def main():
     negative_count += 1
     validate_html(data, refresh, (ROOT / "public/research/index.html").read_text())
     check_real_visibility_fixture(data, refresh)
-    print(f"PASS: {len(audit['records'])} public credited advisories (8 CVE, 31 GHSA-only); current IETF revisions and pending standards; canonical interview; {negative_count} rejected negative controls; real Hugo closed/draft/withdrawn visibility fixture.")
+    print(f"PASS: {len(audit['records'])} public credited advisories (21 CVE, 18 GHSA-only); current IETF revisions and pending standards; canonical interview; {negative_count} rejected negative controls; real Hugo closed/draft/withdrawn visibility fixture.")
 
 
 if __name__ == "__main__":
