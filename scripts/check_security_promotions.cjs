@@ -1,6 +1,7 @@
 // Run against a freshly built public/ server; --base-url can verify a deployment.
 const fs = require('node:fs/promises');
 const path = require('node:path');
+const os = require('node:os');
 const assert = require('node:assert/strict');
 const option = (name, fallback) => {
   const index = process.argv.indexOf(name);
@@ -8,16 +9,7 @@ const option = (name, fallback) => {
 };
 const { chromium } = require(option('--playwright-module', 'playwright'));
 const base = option('--base-url', 'http://127.0.0.1:8767');
-const output = option('--output-dir', '/tmp/bluedog-security-promotions');
-const vendorPrefixes = [
-  ['Privasys', 'https://github.com/Privasys/'],
-  ['Veraison', 'https://github.com/veraison/'],
-  ['Cocos AI', 'https://github.com/ultravioletrs/cocos/'],
-  ['Contrast', 'https://github.com/edgelesssys/contrast/'],
-  ['MarbleRun', 'https://github.com/edgelesssys/marblerun/'],
-  ['OpenNHP', 'https://github.com/OpenNHP/opennhp/'],
-  ['VikBooking', null]
-];
+const output = option('--output-dir', path.join(os.homedir(), '.codex/work/bluedog-security-promotions'));
 const expectedCves = [
   'CVE-2026-92701', 'CVE-2026-92702', 'CVE-2026-109358', 'CVE-2026-145829', 'CVE-2026-100833',
   'CVE-2022-1407', 'CVE-2022-1408', 'CVE-2022-1409',
@@ -30,165 +22,271 @@ const ietfUpdates = [
   ['https://datatracker.ietf.org/doc/draft-intra-handshake-fail/', '-58 · 2026-10-28']
 ];
 const pendingStandards = ['零信任可信接口规范', '《医疗人工智能应用 数据安全与隐私保护规范》-中国电子商会', '《人工智能生成内容 合规管理指南》-中国电子商会', '大模型驱动的安全运营工具技术要求-信通院'].sort();
+const oldUI = '.security-featured-grid, .security-featured-card, .security-directory, .security-directory-title, .security-vendor-group, .security-source-link, .security-advisory, .about-cve-link, .security-orbit-directory-link, .security-credit, .about-ietf-intro, .security-orbit-intro, [data-orbit-toggle]';
+const panelSelector = mode => `#security-orbit [data-orbit-panel="${mode}"]`;
+const pairs = items => items.map(({id,href,mode}) => [id,href,mode].join('|')).sort();
 
-function validateInventory(actual, expectedIds, expectedSources, promotions) {
-  assert.deepEqual(actual.ids.slice().sort(), expectedIds.slice().sort(), 'Wrong CVE inventory');
-  assert.deepEqual(actual.sources.slice().sort(), expectedSources.slice().sort(), 'Missing or repeated advisory source');
-  for (const promotion of promotions) {
-    const entry = actual.cveEntries.find(c => c.id === promotion.cve);
-    assert(entry, `Missing CVE: ${promotion.cve}`);
-    assert.equal(entry.cve, promotion.cve_url, 'Swapped official CVE URL');
-    assert.equal(entry.vendor, promotion.url, 'Wrong vendor advisory');
-    assert(!actual.directory.includes(promotion.url), `Duplicate GHSA: ${promotion.ghsa}`);
+function validateOrbit(actual, expected) {
+  assert.equal(actual.roots, 1, 'Orbit hero missing or duplicated');
+  assert.equal(actual.fields, 1, 'Orbit field missing or duplicated');
+  assert.notEqual(actual.hidden, 'true', 'Interactive field must remain accessible');
+  assert.deepEqual(actual.panels.slice().sort(), ['cve','ghsa'], 'Wrong orbit panels');
+  assert.deepEqual(actual.radios.map(r => r.mode).sort(), ['cve','ghsa'], 'Two native radios are required');
+  assert.equal(new Set(actual.radios.map(r => r.name)).size, 1, 'Mode radios must share one name');
+  for (const radio of actual.radios) {
+    assert(radio.tag === 'INPUT' && radio.type === 'radio' && radio.name && radio.enabled, 'Mode selector must be an enabled native radio');
+    assert.equal(radio.id, `security-orbit-${radio.mode}`);
+    assert(radio.label.includes(`已获 ${radio.mode.toUpperCase()} 编号`), 'Missing associated mode label');
   }
+  assert.deepEqual(pairs(actual.items), pairs(expected), 'Missing, repeated, swapped or misclassified disclosure link');
+  assert(actual.items.every(item => item.tag === 'A' && item.target === '_blank' && item.inField && item.text.includes(item.id)), 'Disclosure tags must be accessible external anchors');
+  assert.deepEqual(actual.hrefs.slice().sort(), expected.map(item => item.href).sort(), 'Security section contains obsolete or duplicate links');
+  for (const mode of ['cve','ghsa']) {
+    assert.deepEqual(actual.counts[mode], [String(expected.filter(item => item.mode === mode).length)], `Wrong ${mode.toUpperCase()} count`);
+  }
+  assert.equal(actual.obsolete, 0, 'Removed cards, directory, intro, credit or pause button still rendered');
+  assert(!/卜宋博\s*·\s*(?:独立发现|历史署名|共同发现|发现者|报告者)/.test(actual.text), 'Per-card credit label still rendered');
+}
+
+async function readOrbit(page) {
+  return page.evaluate(selector => {
+    const root = document.querySelector('#security-orbit');
+    const field = root?.querySelector('[data-security-orbit]');
+    const section = document.querySelector('#about-security');
+    return {
+      roots:document.querySelectorAll('#security-orbit').length,
+      fields:root?.querySelectorAll('[data-security-orbit]').length || 0,
+      hidden:field?.getAttribute('aria-hidden'),
+      panels:[...(field?.querySelectorAll('[data-orbit-panel]') || [])].map(e => e.dataset.orbitPanel),
+      radios:[...(root?.querySelectorAll('[data-orbit-mode]') || [])].map(e => ({mode:e.dataset.orbitMode,id:e.id,tag:e.tagName,type:e.type,name:e.name,enabled:!e.disabled,label:[...(e.labels || [])].map(l => l.textContent).join(' ')})),
+      items:[...(root?.querySelectorAll('[data-disclosure-id]') || [])].map(e => ({id:e.dataset.disclosureId,href:e.href,mode:e.closest('[data-orbit-panel]')?.dataset.orbitPanel,tag:e.tagName,target:e.target,text:e.textContent.trim(),inField:field?.contains(e)})),
+      counts:Object.fromEntries(['cve','ghsa'].map(mode => [mode,[...(root?.querySelectorAll(`.security-orbit-${mode}-count`) || [])].map(e => e.textContent.trim())])),
+      hrefs:[...(section?.querySelectorAll('a[href]') || [])].map(e => e.href),
+      obsolete:section?.querySelectorAll(selector).length || 0,
+      text:section?.textContent || ''
+    };
+  }, oldUI);
+}
+
+async function assertMode(page, mode, expected) {
+  assert(await page.locator(`#security-orbit-${mode}`).isChecked(), `${mode} radio not checked`);
+  assert.equal(await page.locator(`${panelSelector(mode)} a[data-disclosure-id]:visible`).count(), expected.filter(x => x.mode === mode).length, 'Checked panel links are not visible');
+  const other = mode === 'cve' ? 'ghsa' : 'cve';
+  assert.equal(await page.locator(`${panelSelector(other)} a:visible`).count(), 0, 'Unchecked panel must be hidden');
+}
+
+async function positions(page, mode='cve') {
+  return page.locator(`${panelSelector(mode)} [data-disclosure-id]`).evaluateAll(items => {
+    const origin = document.querySelector('[data-security-orbit]').getBoundingClientRect();
+    return items.map(item => { const r = item.getBoundingClientRect(); return {x:r.x-origin.x,y:r.y-origin.y}; });
+  });
+}
+const moved = (before, after, threshold=0.5) => after.some((p,i) => Math.hypot(p.x-before[i].x,p.y-before[i].y) > threshold);
+async function assertMoving(page, mode='cve') {
+  const before = await positions(page, mode);
+  await page.waitForFunction(({before,mode}) => {
+    const origin = document.querySelector('[data-security-orbit]').getBoundingClientRect();
+    return [...document.querySelectorAll(`[data-orbit-panel="${mode}"] [data-disclosure-id]`)].some((item,i) => { const r = item.getBoundingClientRect(); return Math.hypot(r.x-origin.x-before[i].x,r.y-origin.y-before[i].y) > 0.5; });
+  }, {before,mode}, {timeout:3000});
+}
+async function assertStill(page, reason, mode='cve') {
+  await page.waitForTimeout(200);
+  const before = await positions(page, mode);
+  const frames = await page.evaluate(() => window.__orbitFrames || 0);
+  await page.waitForTimeout(350);
+  assert(!moved(before, await positions(page, mode), 0.25), `${reason}: positions changed`);
+  assert((await page.evaluate(() => window.__orbitFrames || 0))-frames <= 1, `${reason}: continuous frame callbacks`);
+}
+
+async function openResearch(page) {
+  const response = await page.goto(`${base}/research/`, {waitUntil:'networkidle'});
+  assert.equal(response.status(), 200);
+  await page.evaluate(() => document.fonts.ready);
+}
+
+async function testExternalClick(page, link, touch=false) {
+  const href = await link.getAttribute('href');
+  let requests = 0;
+  const matcher = url => url.href === href;
+  const intercept = async route => { requests += 1; await route.fulfill({status:200,contentType:'text/html',body:'<!doctype html><title>Disclosure destination verified</title>'}); };
+  await page.context().route(matcher, intercept);
+  try {
+    const point = touch ? null : await link.evaluate(e => {
+        const r = e.getBoundingClientRect();
+        const x = r.x+r.width/2, y = r.y+r.height/2;
+        if (document.elementFromPoint(x,y)?.closest('a') !== e) throw new Error('Disclosure link is obscured at click point');
+        return {x,y};
+      });
+    const [popup] = await Promise.all([
+      page.waitForEvent('popup', {timeout:5000}),
+      touch ? link.tap() : page.mouse.click(point.x, point.y)
+    ]);
+    await popup.waitForURL(href, {waitUntil:'domcontentloaded'});
+    assert.equal(popup.url(), href, 'Single interaction opened the wrong disclosure');
+    assert.equal(requests, 1, 'Single interaction must open one intercepted destination');
+    await popup.close();
+    return href;
+  } finally { await page.context().unroute(matcher, intercept); }
+}
+
+async function clickableLink(page, mode) {
+  const id = await page.locator(`${panelSelector(mode)} a[data-disclosure-id]`).evaluateAll(links => {
+    const link = links.find(e => {
+      const r=e.getBoundingClientRect(), x=r.x+r.width/2, y=r.y+r.height/2;
+      return x>0 && x<innerWidth && y>0 && y<innerHeight && Number(getComputedStyle(e).opacity)>0.5 && document.elementFromPoint(x,y)?.closest('a') === e;
+    });
+    return link?.dataset.disclosureId;
+  });
+  assert(id, 'Orbit has no hit-testable disclosure link');
+  return page.locator(`${panelSelector(mode)} a[data-disclosure-id="${id}"]`);
+}
+
+async function checkInteractions(browser, expected) {
+  const page = await browser.newPage({viewport:{width:1440,height:1000},reducedMotion:'no-preference'});
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.addInitScript(() => {
+    window.__orbitFrames = 0;
+    const request = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = callback => request(time => { window.__orbitFrames++; callback(time); });
+  });
+  const result = {};
+  try {
+    await openResearch(page);
+    const field = page.locator('[data-security-orbit]');
+    await field.scrollIntoViewIfNeeded();
+    await page.mouse.move(1,1);
+    await assertMoving(page);
+    await field.hover({position:{x:20,y:20}});
+    await assertStill(page, 'Pointer hover must pause');
+    await page.locator('#security-orbit-cve').focus();
+    await page.keyboard.press('Tab');
+    assert(await page.evaluate(() => document.activeElement.matches('[data-orbit-panel="cve"] a[data-disclosure-id]')), 'Tab did not focus a visible disclosure link');
+    await page.mouse.move(1,1);
+    await assertStill(page, 'Keyboard focus must pause');
+    await page.locator('#security-orbit-cve').focus();
+    await assertMoving(page);
+    await field.hover({position:{x:20,y:20}});
+    await assertStill(page, 'Hover before drag');
+    const before = await positions(page);
+    const link = await clickableLink(page,'cve');
+    const r = await link.boundingBox();
+    assert(r, 'Drag anchor has no hit area');
+    let popups = 0;
+    const unexpectedPopup = () => { popups++; };
+    page.on('popup', unexpectedPopup);
+    await page.mouse.move(r.x+r.width/2,r.y+r.height/2);
+    await page.mouse.down();
+    await page.mouse.move(r.x+r.width/2+70,r.y+r.height/2+35,{steps:8});
+    assert(await field.evaluate(e => e.hasAttribute('data-orbit-dragging')), 'Drag state did not activate beyond the threshold');
+    await page.mouse.up();
+    await page.waitForTimeout(150);
+    assert(moved(before, await positions(page)), 'Pointer drag did not rotate the tags');
+    assert.equal(popups, 0, 'Drag release must not navigate');
+    page.off('popup', unexpectedPopup);
+    await field.hover({position:{x:20,y:20}});
+    await assertStill(page, 'Hover after drag');
+    result.desktopClick = await testExternalClick(page, await clickableLink(page,'cve'));
+    await page.locator('#security-orbit-cve').focus();
+    await page.mouse.move(1,1);
+    await assertMoving(page);
+    await page.evaluate(() => {
+      window.scrollTo({top:0,behavior:'instant'});
+      const r = document.querySelector('[data-security-orbit]').getBoundingClientRect();
+      if (r.bottom>0 && r.top<innerHeight) window.scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'});
+    });
+    assert(await field.evaluate(e => { const r=e.getBoundingClientRect(); return r.bottom<=0 || r.top>=innerHeight; }), 'Offscreen test did not leave the viewport');
+    await assertStill(page, 'Offscreen orbit must stop');
+    await field.scrollIntoViewIfNeeded();
+    await assertMoving(page);
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await assertStill(page, 'Reduced-motion tags must be static');
+    assert.deepEqual(errors, []);
+    Object.assign(result,{rotation:true,hoverPause:true,focusPause:true,drag:true,offscreenStops:true,reducedMotionStatic:true});
+  } finally { await page.close(); }
+  const mobile = await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
+  try {
+    await openResearch(mobile);
+    await mobile.locator('label[for="security-orbit-ghsa"]').tap();
+    await assertMode(mobile,'ghsa',expected);
+    const link = mobile.locator(`${panelSelector('ghsa')} a[data-disclosure-id]`).first();
+    await link.scrollIntoViewIfNeeded();
+    result.mobileTap = await testExternalClick(mobile,link,true);
+  } finally { await mobile.close(); }
+  const fallback = await browser.newPage({viewport:{width:390,height:844},javaScriptEnabled:false,reducedMotion:'no-preference'});
+  try {
+    await openResearch(fallback);
+    validateOrbit(await readOrbit(fallback),expected);
+    await assertMode(fallback,'cve',expected);
+    await fallback.locator('label[for="security-orbit-ghsa"]').click();
+    await assertMode(fallback,'ghsa',expected);
+    await assertStill(fallback,'No-JavaScript fallback must stay static','ghsa');
+    result.noJsNativeSwitch = true;
+  } finally { await fallback.close(); }
+  return result;
 }
 
 (async () => {
-  const ledger = JSON.parse(await fs.readFile(path.join(__dirname, '../docs/profile-refresh-2026-10-04.json'), 'utf8'));
-  const inventory = JSON.parse(await fs.readFile(path.join(__dirname, '../docs/public-security-audit-2026-12-01.json'), 'utf8'));
-  const cna = JSON.parse(await fs.readFile(path.join(__dirname, '../docs/public-cna-records.json'), 'utf8'));
-  const additions = JSON.parse(await fs.readFile(path.join(__dirname, '../docs/public-disclosure-additions-2026-12-07.json'), 'utf8'));
-  const records = [...inventory.records, ...cna.records, ...additions.research_records, ...additions.historical_records, ...additions.advisories];
-  assert.deepEqual(ledger.security_promotions.map(p => p.cve).sort(), Array.from({length:5}, (_, i) => `CVE-2026-${108265 + i}`));
-  // Verify each card and its two source links against the public inventory.
-  const promotions = records.filter(r => r.cve_id).map(r => ({cve:r.cve_id, ghsa:r.ghsa_id, url:r.url, vendorGroup:r.vendor, cve_url:`https://www.cve.org/CVERecord?id=${r.cve_id}`}));
-  const expectedIds = records.filter(r => r.cve_id).map(r => r.cve_id);
-  const featured = ['CVE-2026-92701', 'CVE-2026-92702'];
-  const expectedSources = records.map(r => r.url);
-  const directory = records.filter(r => !r.cve_id);
-  assert.equal(records.length, 47, 'Current public inventory must contain 47 unique records');
-  assert.equal(new Set(expectedSources).size, 47, 'Public inventory contains duplicate advisory sources');
-  assert.deepEqual(expectedIds.slice().sort(), expectedCves, 'Current public inventory must contain the verified 26 CVEs');
-  assert.equal(directory.length, 21, 'Current public inventory must contain 21 GHSA-only entries');
-  assert.deepEqual(records.filter(r => newGhsas.includes(r.ghsa_id)).map(r => r.ghsa_id).sort(), newGhsas.slice().sort(), 'New public GHSA set is incomplete');
-  const contrastPromotion = promotions.find(p => p.ghsa === 'GHSA-376m-h37w-4rvq');
-  assert(contrastPromotion && contrastPromotion.cve === 'CVE-2026-109358', 'Contrast GHSA was not upgraded to its official CVE');
-  const browser = await chromium.launch({channel:'chrome', headless:true});
+  const read = async name => JSON.parse(await fs.readFile(path.join(__dirname,'../docs',name),'utf8'));
+  const [ledger,inventory,cna,additions] = await Promise.all(['profile-refresh-2026-10-04.json','public-security-audit-2026-12-01.json','public-cna-records.json','public-disclosure-additions-2026-12-07.json'].map(read));
+  const records = [...inventory.records,...cna.records,...additions.research_records,...additions.historical_records,...additions.advisories];
+  assert.deepEqual(ledger.security_promotions.map(p => p.cve).sort(),Array.from({length:5},(_,i) => `CVE-2026-${108265+i}`));
+  assert.equal(records.length,47);
+  assert.equal(new Set(records.map(r => r.url)).size,47,'Duplicate evidence source');
+  assert.deepEqual(records.filter(r => r.cve_id).map(r => r.cve_id).sort(),expectedCves);
+  assert.equal(records.filter(r => !r.cve_id).length,21);
+  assert.deepEqual(records.filter(r => newGhsas.includes(r.ghsa_id)).map(r => r.ghsa_id).sort(),newGhsas.slice().sort());
+  assert.equal(records.find(r => r.ghsa_id === 'GHSA-376m-h37w-4rvq').cve_id,'CVE-2026-109358');
+  const expected = records.map(r => ({id:r.cve_id || r.ghsa_id,href:r.cve_id ? `https://www.cve.org/CVERecord?id=${r.cve_id}` : r.url,mode:r.cve_id ? 'cve' : 'ghsa'}));
+  const browser = await chromium.launch({channel:'chrome',headless:true});
   const results = [];
-  const widths = [[320, 1], [360, 2], [390, 2], [768, 3], [1024, 4], [1440, 5]];
-  await fs.mkdir(output, {recursive:true});
+  await fs.mkdir(output,{recursive:true});
   try {
-    for (const [width, columns] of widths) {
-      for (const theme of ['light', 'dark']) {
-        const page = await browser.newPage({viewport:{width,height:1000}, reducedMotion:'reduce'});
-        const errors = [];
-        page.on('pageerror', e => errors.push(e.message));
-        await page.addInitScript(value => localStorage.setItem('pref-theme', value), theme);
-        const response = await page.goto(`${base}/research/`, {waitUntil:'networkidle'});
-        assert.equal(response.status(), 200);
-        await page.evaluate(() => document.fonts.ready);
-        assert.equal(await page.locator('html').getAttribute('data-theme'), theme);
-        const actual = await page.locator('#about-security').evaluate(e => ({
-          ids:[...e.querySelectorAll('.security-cve-id')].map(x => x.textContent.trim()),
-          sources:[...e.querySelectorAll('a.security-source-link, a.security-advisory')].map(x => x.href),
-          directory:[...e.querySelectorAll('.security-advisory')].map(x => x.href),
-          featured:[...e.querySelectorAll('.security-featured-card .security-cve-id')].map(x => x.textContent.trim()),
-          cveEntries:[...e.querySelectorAll('.security-featured-card, .security-cve-entry')].map(x => ({id:x.querySelector('.security-cve-id').textContent.trim(), cve:x.querySelector('.about-cve-link').href, vendor:x.querySelector('.security-source-link').href}))
-        }));
-        validateInventory(actual, expectedIds, expectedSources, promotions);
-        assert.deepEqual(actual.featured, featured, 'Only the two featured CVEs should appear above the directory');
-        assert.equal(actual.directory.length, directory.length);
+    for (const width of [320,360,390,768,1024,1440]) for (const theme of ['light','dark']) {
+      const page = await browser.newPage({viewport:{width,height:1000},reducedMotion:'reduce'});
+      const errors = [];
+      page.on('pageerror',error => errors.push(error.message));
+      await page.addInitScript(value => localStorage.setItem('pref-theme',value),theme);
+      try {
+        await openResearch(page);
+        assert.equal(await page.locator('html').getAttribute('data-theme'),theme);
+        const actual = await readOrbit(page);
+        validateOrbit(actual,expected);
+        await assertMode(page,'cve',expected);
         for (const [url,version] of ietfUpdates) {
-          // The card is itself the anchor, so resolve it by its observed href rather than a descendant.
           const card = page.locator(`.about-ietf-item[href="${url}"]`);
-          assert.equal(await card.count(), 1);
-          assert((await card.innerText()).includes(version), `Stale IETF revision for ${url}`);
-          assert((await card.textContent()).includes('Active individual I-D'), 'An individual draft was promoted to a formal standard');
+          assert.equal(await card.count(),1);
+          assert((await card.innerText()).includes(version),'Stale IETF revision');
+          assert((await card.textContent()).includes('Active individual I-D'),'Individual draft promoted to a standard');
         }
         const pending = await page.locator('#about-work-panel-inprogress .about-work-item').evaluateAll(es => es.filter(e => e.querySelector('.about-work-type').textContent.trim() === '编制-标准（待发布）').map(e => e.querySelector('.about-work-title').textContent.trim()).sort());
-        assert.deepEqual(pending, pendingStandards, 'Unreleased standards were promoted, removed or renamed');
-        const publishedWorkTitles = await page.locator('#about-work-panel-published .about-work-title').allTextContents();
-        assert(!publishedWorkTitles.some(t => pendingStandards.includes(t.trim())), 'Unreleased standard appeared in the published panel');
-        const groups = await page.locator('.security-vendor-group').evaluateAll(es => es.map(e => ({name:e.querySelector('.security-vendor-name').textContent.trim(), cves:e.querySelectorAll('.security-cve-entry').length, ghsas:e.querySelectorAll('.security-advisory').length, label:e.querySelector('.security-vendor-count').textContent.trim(), open:e.open})));
-        assert.deepEqual(groups, vendorPrefixes.map(([name,prefix]) => {
-          const cves = promotions.filter(r => (r.vendorGroup ? r.vendorGroup === name : prefix && r.url.startsWith(prefix)) && !featured.includes(r.cve)).length;
-          const ghsas = directory.filter(r => prefix && r.url.startsWith(prefix)).length;
-          return {name,cves,ghsas,label:[cves && `${cves} CVE`, ghsas && `${ghsas} GHSA`].filter(Boolean).join(' · '),open:false};
-        }).filter(g => g.cves > 0 || g.ghsas > 0));
-        const contrast = page.locator('.security-vendor-group').filter({has:page.getByText('Contrast', {exact:true})});
-        const cnaAdvisory = contrast.locator('a.security-source-link[href="https://github.com/advisories/GHSA-cfr4-mrfp-44px"]');
-        assert.match(await cnaAdvisory.getAttribute('aria-label'), /CVE-2026-145829.+GitHub 公告$/);
-        const researchCredit = contrast.locator('.security-cve-entry').filter({hasText:'CVE-2026-100833'}).locator('a.security-credit');
-        assert.equal(await researchCredit.getAttribute('href'), additions.research_records[0].research_credit.source_url);
-        assert.match(await researchCredit.textContent(), /卜宋博 · 独立发现（研究草案）/);
-        const vikBooking = page.locator('.security-vendor-group').filter({has:page.getByText('VikBooking', {exact:true})});
-        assert.deepEqual(await vikBooking.locator('.security-credit').allTextContents(), Array(3).fill('卜宋博 · 历史署名 Gabriel3476'));
-        for (const advisory of additions.advisories) {
-          const credit = page.locator(`a.security-advisory[href="${advisory.url}"] .security-credit`);
-          assert.equal(await credit.textContent(), advisory.credit.type === 'finder' ? '卜宋博 · 发现者' : '卜宋博 · 报告者');
+        assert.deepEqual(pending,pendingStandards);
+        assert(!(await page.locator('#about-work-panel-published .about-work-title').allTextContents()).some(t => pendingStandards.includes(t.trim())),'Pending standard rendered as published');
+        for (const mode of ['cve','ghsa']) {
+          await page.locator(`label[for="security-orbit-${mode}"]`).click();
+          await assertMode(page,mode,expected);
+          const layout = await page.locator(panelSelector(mode)).evaluate(panel => ({overflow:document.documentElement.scrollWidth>innerWidth+1,clipped:[...panel.querySelectorAll('a')].some(a => { const r=a.getBoundingClientRect(); return r.width<=0 || r.left<0 || r.right>innerWidth+1; })}));
+          assert(!layout.overflow && !layout.clipped,'Disclosure tags overflow or clip');
+          await page.locator('#about-security').screenshot({path:path.join(output,`${width}-${theme}-${mode}.png`)});
         }
-        assert.equal(await page.locator('.security-advisory-list li:visible').count(), 0, 'Directory rows must be hidden by default');
-        const layout = await page.evaluate(() => {
-          const grid = document.querySelector('.security-featured-grid').getBoundingClientRect();
-          const cards = [...document.querySelectorAll('.security-featured-card')];
-          const tail = cards.at(-1).getBoundingClientRect();
-          const actions = [...document.querySelectorAll('.security-card-actions a')].map(e => e.getBoundingClientRect());
-          return {overflow:document.documentElement.scrollWidth > innerWidth + 1, clipped:actions.some(r => r.left < 0 || r.right > innerWidth + 1), tailFillsRow:Math.abs(tail.width - grid.width) <= 1 && Math.abs(tail.x - grid.x) <= 1};
-        });
-        assert(!layout.overflow && !layout.clipped, 'Security layout overflows or clips');
-        if (width > 700) assert(!layout.tailFillsRow, 'Featured cards should remain balanced in two columns');
-        await page.locator('#about-security').screenshot({path:path.join(output, `${width}-${theme}.png`)});
-        for (let i=0; i<groups.length; i++) {
-          const group = page.locator('.security-vendor-group').nth(i);
-          await group.locator('summary').click();
-          assert(await group.evaluate(e => e.open), 'Advisory directory did not expand');
-          assert(await group.locator('.security-advisory-list li').first().isVisible());
-          assert(await group.locator('.security-advisory-list a').evaluateAll(links => links.every(link => {
-            const bounds = link.getBoundingClientRect();
-            const card = link.closest('li').getBoundingClientRect();
-            return bounds.width > 0 && bounds.left >= card.left - 1 && bounds.right <= card.right + 1
-              && bounds.top >= card.top - 1 && bounds.bottom <= card.bottom + 1 && bounds.right <= innerWidth + 1;
-          })), 'Expanded directory contains links outside their cards');
-          if (!i) {
-            const cards = group.locator('.security-advisory-list > li');
-            const firstRow = await cards.evaluateAll(tiles => {
-              const top = tiles[0].getBoundingClientRect().top;
-              return tiles.filter(tile => Math.abs(tile.getBoundingClientRect().top - top) < 1).length;
-            });
-            assert.equal(firstRow, columns, `Wrong card density at ${width}px`);
-            assert.equal(await cards.first().evaluate(card => getComputedStyle(card).transitionProperty), 'none');
-            await page.locator('#about-security').screenshot({path:path.join(output, `${width}-${theme}-expanded.png`)});
-            if (width === 1440 && theme === 'light') {
-              await page.emulateMedia({reducedMotion:'no-preference'});
-              await cards.first().hover();
-              await page.waitForFunction(() => {
-                const card = document.querySelector('.security-advisory-list > li:hover');
-                return card && getComputedStyle(card).transform !== 'none';
-              });
-              await page.emulateMedia({reducedMotion:'reduce'});
-              assert.equal(await cards.first().evaluate(card => getComputedStyle(card).transform), 'none');
-            }
-          }
-          await group.locator('summary').click();
-        }
-        assert.deepEqual(errors, []);
+        await page.locator('#security-orbit-ghsa').focus();
+        await page.keyboard.press('ArrowLeft');
+        await assertMode(page,'cve',expected);
         if (!results.length) {
-          const duplicate = structuredClone(actual);
-          duplicate.directory.push(promotions[0].url);
-          duplicate.sources.push(promotions[0].url);
-          assert.throws(() => validateInventory(duplicate, expectedIds, expectedSources, promotions));
-          const swapped = structuredClone(actual);
-          swapped.cveEntries.find(c => c.id === promotions[0].cve).cve = promotions[1].cve_url;
-          assert.throws(() => validateInventory(swapped, expectedIds, expectedSources, promotions));
-          const duplicateContrast = structuredClone(actual);
-          duplicateContrast.directory.push(contrastPromotion.url);
-          duplicateContrast.sources.push(contrastPromotion.url);
-          assert.throws(() => validateInventory(duplicateContrast, expectedIds, expectedSources, promotions));
-          const legacy = structuredClone(actual);
-          const newSources = new Set(records.filter(r => newGhsas.includes(r.ghsa_id)).map(r => r.url));
-          legacy.sources = legacy.sources.filter(url => !newSources.has(url));
-          legacy.directory = legacy.directory.filter(url => !newSources.has(url));
-          legacy.ids = legacy.ids.filter(id => id !== contrastPromotion.cve);
-          legacy.cveEntries = legacy.cveEntries.filter(c => c.id !== contrastPromotion.cve);
-          legacy.directory.push(contrastPromotion.url);
-          assert.throws(() => validateInventory(legacy, expectedIds, expectedSources, promotions));
+          const bad = () => structuredClone(actual);
+          const duplicate=bad(); duplicate.items.push({...duplicate.items[0]}); assert.throws(() => validateOrbit(duplicate,expected));
+          const swapped=bad(); swapped.items[0].href=swapped.items[1].href; assert.throws(() => validateOrbit(swapped,expected));
+          const duplicateContrast=bad(); duplicateContrast.items.push({id:'GHSA-376m-h37w-4rvq',href:records.find(r => r.cve_id==='CVE-2026-109358').url,mode:'ghsa'}); assert.throws(() => validateOrbit(duplicateContrast,expected));
+          const legacy=bad(); legacy.items=legacy.items.filter(x => !newGhsas.includes(x.id) && x.id!=='CVE-2026-109358'); assert.throws(() => validateOrbit(legacy,expected));
+          const wrongCount=bad(); wrongCount.counts.ghsa=['20']; assert.throws(() => validateOrbit(wrongCount,expected));
         }
-        results.push({width,theme,columns,cves:actual.ids.length,ghsas:actual.directory.length,featured:actual.featured.length,groups:groups.map(g => `${g.name}: ${g.label}`),...layout});
-        await page.close();
-      }
+        assert.deepEqual(errors,[]);
+        results.push({width,theme,cves:26,ghsas:21,nativeSwitch:true,keyboardSwitch:true,noOverflow:true});
+      } finally { await page.close(); }
     }
+    const interactions = await checkInteractions(browser,expected);
+    await fs.writeFile(path.join(output,'results.json'),JSON.stringify({viewports:results,interactions},null,2));
+    console.log(`PASS: 47 exact disclosure links, 12 viewport/theme cases, native radio/CSS fallback, rotation/hover/focus/drag, offscreen and reduced-motion suspension, real intercepted desktop click/mobile tap; IETF/Works and inventory negative controls retained.`);
+    console.log(JSON.stringify({viewports:results,interactions}));
   } finally { await browser.close(); }
-  await fs.writeFile(path.join(output,'results.json'), JSON.stringify(results,null,2));
-  console.log(`PASS: ${promotions.length} verified CVE mappings and ${directory.length} GHSA-only entries; ${results.length} rendered viewport/theme cases; IETF revisions and pending standards retained; duplicate-source, swapped-URL and legacy-inventory negative controls rejected.`);
-  console.log(JSON.stringify(results));
 })().catch(error => { console.error(error); process.exitCode=1; });

@@ -1,0 +1,201 @@
+.security-orbit {
+  --orbit-ink: var(--bd-ui-ink, #173e59);
+  --orbit-accent: var(--bd-ui-accent, #2c678d);
+  --orbit-border: var(--bd-ui-border, #d3e0e8);
+  --orbit-surface: var(--bd-ui-surface, #fcfdfe);
+  --orbit-subtle: var(--bd-ui-subtle, #eaf1f5);
+  --orbit-glow: color-mix(in srgb, var(--orbit-accent) 22%, var(--orbit-subtle));
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  align-items: center;
+  min-width: 0;
+  margin-top: 16px;
+  border: 1px solid var(--orbit-border);
+  border-radius: 15px;
+  overflow: hidden;
+  color: var(--orbit-ink);
+  background:
+    radial-gradient(ellipse at 69% 46%, var(--orbit-glow), transparent 61%),
+    linear-gradient(116deg, var(--orbit-surface), var(--orbit-subtle));
+}
+
+.security-orbit-mode {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.security-orbit-totals {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 10px;
+  justify-content: center;
+  padding: 22px clamp(12px, 2.5vw, 36px);
+  font-family: var(--bd-font-ui);
+}
+
+.security-orbit-total {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 7px;
+  min-width: 0;
+  padding: clamp(10px, 2vw, 25px);
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: var(--bd-ui-muted, #536b7e);
+  cursor: pointer;
+}
+
+.security-orbit-total > :first-child {
+  font-size: clamp(2.5rem, 5.6vw, 5.2rem);
+  font-weight: 720;
+  font-variant-numeric: tabular-nums;
+  line-height: 0.94;
+  letter-spacing: -0.067em;
+}
+
+.security-orbit-caption { font-size: 0.74rem; font-weight: 650; }
+.security-orbit-total:hover { color: var(--orbit-accent); }
+#security-orbit-cve:checked ~ .security-orbit-totals label[for="security-orbit-cve"],
+#security-orbit-ghsa:checked ~ .security-orbit-totals label[for="security-orbit-ghsa"] {
+  border-color: var(--orbit-border);
+  color: var(--orbit-ink);
+  background: color-mix(in srgb, var(--orbit-surface) 83%, transparent);
+  box-shadow: inset 0 -2px 0 var(--orbit-accent);
+}
+
+#security-orbit-cve:focus-visible ~ .security-orbit-totals label[for="security-orbit-cve"],
+#security-orbit-ghsa:focus-visible ~ .security-orbit-totals label[for="security-orbit-ghsa"] {
+  outline: 2px solid var(--orbit-accent);
+  outline-offset: 2px;
+}
+
+#security-orbit-cve:not(:checked) ~ .security-orbit-field [data-orbit-panel="cve"],
+#security-orbit-ghsa:not(:checked) ~ .security-orbit-field [data-orbit-panel="ghsa"] { display: none; }
+
+.security-orbit-field {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  contain: paint;
+}
+
+.security-orbit-field[data-orbit-ready] {
+  height: clamp(280px, 32vw, 365px);
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.security-orbit-field[data-orbit-dragging],
+.security-orbit-field[data-orbit-dragging] a { cursor: grabbing; }
+
+.security-orbit-decoration {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 50%, var(--orbit-glow), transparent 58%),
+    linear-gradient(transparent calc(50% - .5px), var(--orbit-border) 50%, transparent calc(50% + .5px)),
+    linear-gradient(90deg, transparent calc(50% - .5px), var(--orbit-border) 50%, transparent calc(50% + .5px)),
+    radial-gradient(circle, color-mix(in srgb, var(--orbit-accent) 32%, transparent) 1px, transparent 1.4px) center / 22px 22px;
+  mask-image: radial-gradient(ellipse at center, #000 29%, #000b 62%, transparent 92%);
+}
+
+.security-orbit-sphere {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--orbit-diameter, min(65%, 240px));
+  aspect-ratio: 1;
+  border: 1px solid color-mix(in srgb, var(--orbit-accent) 48%, transparent);
+  border-radius: 50%;
+  transform: translate(-50%, -50%) rotate(var(--orbit-tilt, -18deg));
+  background: radial-gradient(circle at 36% 24%, var(--orbit-surface), transparent 73%);
+  box-shadow: 0 0 37px var(--orbit-glow), inset 0 0 25px var(--orbit-glow);
+}
+
+.security-orbit-sphere::before,
+.security-orbit-sphere::after,
+.security-orbit-decoration::after {
+  position: absolute;
+  border: 1px solid color-mix(in srgb, var(--orbit-accent) 34%, transparent);
+  border-radius: 50%;
+  content: "";
+}
+
+.security-orbit-sphere::before { inset: 0 23%; }
+.security-orbit-sphere::after { inset: 29% -1px; }
+.security-orbit-decoration::after {
+  top: 50%;
+  left: 50%;
+  width: var(--orbit-diameter, min(65%, 240px));
+  aspect-ratio: 2.65;
+  border-style: dashed;
+  transform: translate(-50%, -50%) rotate(27deg) scale(1.28);
+}
+
+.security-orbit-tags {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(124px, 100%), 1fr));
+  gap: 6px;
+  padding: 16px;
+}
+
+.security-orbit-tags > a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 30px;
+  padding: 4px 6px;
+  border: 1px solid color-mix(in srgb, var(--orbit-accent) 36%, var(--orbit-border));
+  border-radius: 6px;
+  color: var(--orbit-ink);
+  background: var(--orbit-surface);
+  font: 650 clamp(0.65rem, 1.03vw, 0.8rem)/1.2 ui-monospace, SFMono-Regular, Consolas, monospace;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.security-orbit-field[data-orbit-ready] .security-orbit-tags { position: absolute; inset: 0; display: block; padding: 0; }
+.security-orbit-field[data-orbit-ready] .security-orbit-tags > a {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  min-height: 25px;
+  z-index: var(--orbit-depth);
+  opacity: var(--orbit-opacity);
+  transform: var(--orbit-position);
+  pointer-events: var(--orbit-hit, auto);
+}
+
+.security-orbit-tags > a:is(:hover, :focus-visible) {
+  z-index: 102 !important;
+  opacity: 1 !important;
+  border-color: var(--orbit-accent);
+  color: var(--orbit-ink);
+  box-shadow: 0 0 11px var(--orbit-glow);
+}
+
+.security-orbit-tags > a:focus-visible { outline: 2px solid var(--orbit-accent); outline-offset: 2px; }
+
+@media (max-width: 650px) {
+  .security-orbit { grid-template-columns: minmax(0, 1fr); }
+  .security-orbit-totals { padding: 12px 12px 0; }
+  .security-orbit-total { padding: 12px 15px; }
+  .security-orbit-field[data-orbit-ready] { height: clamp(235px, 67vw, 300px); }
+  .security-orbit-tags { padding-inline: 10px; }
+}
+
+@media (pointer: coarse) {
+  .security-orbit-tags > a { min-height: 34px; }
+  .security-orbit-field[data-orbit-ready] .security-orbit-tags > a { min-height: 29px; }
+}

@@ -7,6 +7,7 @@ from copy import deepcopy
 from html.parser import HTMLParser
 import json
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tempfile
@@ -63,9 +64,17 @@ class PortfolioHTML(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
         self.sections = []
-        self.security_sources = []
-        self.security_attributions = []
-        self.cve_links = []
+        self.security_credits = []
+        self.security_links = []
+        self.obsolete_security_ui = []
+        self.orbit_roots = []
+        self.orbit_fields = []
+        self.orbit_radios = []
+        self.orbit_labels = []
+        self.orbit_panels = []
+        self.orbit_items = []
+        self.orbit_counts = {"cve": [], "ghsa": []}
+        self._elements = []
         self.work_links = []
         self.security_text = []
         self.work_text = []
@@ -76,18 +85,46 @@ class PortfolioHTML(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
+        classes = attrs.get("class", "").split()
+        element = {"tag": tag, "attrs": attrs}
+        in_orbit = attrs.get("id") == "security-orbit" or any(e["attrs"].get("id") == "security-orbit" for e in self._elements)
+        if attrs.get("id") == "security-orbit":
+            self.orbit_roots.append(element)
+        if in_orbit:
+            if "data-security-orbit" in attrs:
+                self.orbit_fields.append(element)
+            if "data-orbit-mode" in attrs:
+                self.orbit_radios.append(element)
+            if tag == "label":
+                element["text"] = []
+                self.orbit_labels.append(element)
+            if "data-orbit-panel" in attrs:
+                self.orbit_panels.append(element)
+            if "data-disclosure-id" in attrs:
+                element["text"] = []
+                element["panel"] = next((e["attrs"]["data-orbit-panel"] for e in reversed(self._elements) if "data-orbit-panel" in e["attrs"]), None)
+                element["in_field"] = any("data-security-orbit" in e["attrs"] for e in self._elements)
+                self.orbit_items.append(element)
+            for kind in self.orbit_counts:
+                if f"security-orbit-{kind}-count" in classes:
+                    element["text"] = []
+                    self.orbit_counts[kind].append(element)
+        if "about-security" in self.sections and "security-credit" in classes:
+            self.security_credits.append(element)
+        if "about-security" in self.sections and ("data-orbit-toggle" in attrs or set(classes) & {
+            "security-featured-grid", "security-featured-card", "security-directory", "security-directory-title",
+            "security-vendor-group", "security-source-link", "security-advisory", "about-cve-link",
+            "security-orbit-directory-link", "about-ietf-intro", "security-orbit-intro",
+        }):
+            self.obsolete_security_ui.append(element)
+        if tag not in {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}:
+            self._elements.append(element)
         if tag == "section":
             self.sections.append(attrs.get("id", ""))
         if tag == "a":
             href = attrs.get("href", "")
             if "about-security" in self.sections:
-                classes = attrs.get("class", "").split()
-                if "security-source-link" in classes or "security-advisory" in classes:
-                    self.security_sources.append(href)
-                if "about-cve-link" in classes:
-                    self.cve_links.append(href)
-                if "security-credit" in classes:
-                    self.security_attributions.append(href)
+                self.security_links.append(href)
             if "about-work-panel-published" in self.sections:
                 self.work_links.append(href)
             if "about-ietf" in self.sections and "about-ietf-item" in attrs.get("class", "").split():
@@ -95,6 +132,10 @@ class PortfolioHTML(HTMLParser):
                 self._ietf_text = []
 
     def handle_endtag(self, tag):
+        for index in range(len(self._elements) - 1, -1, -1):
+            if self._elements[index]["tag"] == tag:
+                del self._elements[index:]
+                break
         if tag == "a" and self._ietf_link:
             self.ietf_entries.append((self._ietf_link, "".join(self._ietf_text)))
             self._ietf_link = None
@@ -103,6 +144,9 @@ class PortfolioHTML(HTMLParser):
             self.sections.pop()
 
     def handle_data(self, value):
+        for element in self._elements:
+            if "text" in element:
+                element["text"].append(value)
         if "about-security" in self.sections:
             self.security_text.append(value)
         if "about-work-panel-published" in self.sections:
@@ -257,13 +301,34 @@ def validate_html(data, refresh, html):
     page = PortfolioHTML()
     page.feed(html)
     public = [x for x in data["security"]["items"] if x.get("state") == "published" and not x.get("closed_at") and not x.get("withdrawn_at")]
-    assert Counter(page.security_sources) == Counter(x["url"] for x in public), "Rendered public sources missing or duplicated"
-    assert Counter(page.cve_links) == Counter(x["cve_url"] for x in public if x.get("cve_url")), "Official CVE links missing or duplicated"
-    assert Counter(page.security_attributions) == Counter(x["attribution_url"] for x in public if x.get("attribution_url")), "Research attribution links missing or duplicated"
+    expected = [(x["title"].split(" · ")[0], x.get("cve_url") or x["url"], "cve" if x.get("cve_url") else "ghsa") for x in public]
+    actual = [(x["attrs"]["data-disclosure-id"], x["attrs"].get("href"), x["panel"]) for x in page.orbit_items]
+    assert Counter(actual) == Counter(expected), "Disclosure identifiers, panel assignment or official URLs missing, duplicated or swapped"
+    assert Counter(page.security_links) == Counter(url for _, url, _ in expected), "Security section must contain only the 47 disclosure links"
+    assert not page.obsolete_security_ui, "Removed featured cards, directory, intro or pause control must not be rendered"
+    assert not page.security_credits, "Duplicate per-card credit elements must not be rendered"
+    assert not {x["attribution_url"] for x in public if x.get("attribution_url")} & set(page.security_links), "Per-card credit href must not be rendered"
+    assert len(page.orbit_roots) == 1 and page.orbit_roots[0]["tag"] in {"section", "div"}, "Security orbit hero missing or duplicated"
+    assert len(page.orbit_fields) == 1 and page.orbit_fields[0]["attrs"].get("aria-hidden") != "true", "Interactive orbit field must remain accessible"
+    assert Counter(x["attrs"]["data-orbit-panel"] for x in page.orbit_panels) == Counter(("cve", "ghsa")), "Orbit must contain exactly one CVE and one GHSA panel"
+    assert Counter(x["attrs"]["data-orbit-mode"] for x in page.orbit_radios) == Counter(("cve", "ghsa")), "Orbit requires two native mode radios"
+    names = {x["attrs"].get("name") for x in page.orbit_radios}
+    assert len(names) == 1 and next(iter(names)), "Mode radios must belong to one named group"
+    for radio in page.orbit_radios:
+        mode = radio["attrs"]["data-orbit-mode"]
+        assert radio["tag"] == "input" and radio["attrs"].get("type") == "radio", "Mode control must be a native radio"
+        assert radio["attrs"].get("id") == f"security-orbit-{mode}" and ("checked" in radio["attrs"]) == (mode == "cve"), "CVE must be the default checked mode"
+        labels = [x for x in page.orbit_labels if x["attrs"].get("for") == radio["attrs"]["id"]]
+        assert len(labels) == 1 and f"已获 {mode.upper()} 编号" in "".join(labels[0]["text"]), "Mode radio is missing its requested associated label"
+    assert all(x["tag"] == "a" and x["in_field"] and x["attrs"].get("target") == "_blank" and x["attrs"]["data-disclosure-id"] in "".join(x["text"]) for x in page.orbit_items), "Disclosure identifiers must be usable external links inside the orbit field"
+    for kind in ("cve", "ghsa"):
+        expected_count = sum(mode == kind for _, _, mode in expected)
+        counts = page.orbit_counts[kind]
+        assert len(counts) == 1 and "".join(counts[0]["text"]).strip() == str(expected_count), f"Orbit {kind.upper()} count differs from public inventory"
     for item in public:
         assert item["title"].split(" · ")[0] in "".join(page.security_text)
         if item.get("attribution"):
-            assert item["attribution"] in "".join(page.security_text), "Public attribution label missing"
+            assert item["attribution"] not in "".join(page.security_text), "Duplicate per-card credit label must not be rendered"
     media = refresh["media"]
     assert page.work_links.count(media["url"]) == 2, "Interview title and open link must use the desktop URL"
     assert media["title"] in "".join(page.work_text) and "媒体-访谈" in "".join(page.work_text), "Interview omitted from the published Works panel"
@@ -392,9 +457,22 @@ def main():
     next(w for w in bad["works"] if w["title"] in PENDING_STANDARDS)["type"] = "编制-标准"
     assert "Pending group-standard classification changed without release evidence" in validate(bad, audit, refresh)
     negative_count += 1
-    validate_html(data, refresh, (ROOT / "public/research/index.html").read_text())
+    html = (ROOT / "public/research/index.html").read_text()
+    validate_html(data, refresh, html)
+    for injected in (
+        '<span class="security-credit">duplicate credit</span>',
+        f'<a href="{additions["research_records"][0]["research_credit"]["source_url"]}">duplicate credit source</a>',
+    ):
+        changed, count = re.subn(r'(<(?:div|section)\b[^>]*\bid=(?:"security-orbit"|\'security-orbit\'|security-orbit)(?=[\s>])[^>]*>)', lambda match: match[0] + injected, html, count=1)
+        assert count == 1, "Negative control failed to locate the orbit root"
+        try:
+            validate_html(data, refresh, changed)
+        except AssertionError:
+            negative_count += 1
+        else:
+            raise AssertionError("Rendered credit negative control was accepted")
     check_real_visibility_fixture(data, refresh)
-    print(f"PASS: 47 public disclosures (26 CVE, 21 GHSA-only); current IETF revisions and pending standards; canonical interview; {negative_count} rejected negative controls; real Hugo closed/draft/withdrawn visibility fixture.")
+    print(f"PASS: 47 exact disclosure links (26 CVE, 21 GHSA-only); native mode radios and matching counts; removed directory and credits absent while ledger attribution stays verified; current IETF revisions and pending standards; canonical interview; {negative_count} rejected negative controls; real Hugo closed/draft/withdrawn visibility fixture.")
 
 
 if __name__ == "__main__":

@@ -125,7 +125,6 @@
     {{- with $aboutData.security }}
     <section class="about-block about-block-security" id="about-security">
       <h2>{{ .title }}</h2>
-      <p class="about-ietf-intro">{{ .intro }}</p>
       {{- $publicItems := slice }}
       {{- range .items }}
         {{- if and (eq .state "published") (not .closed_at) (not .withdrawn_at) }}
@@ -133,68 +132,45 @@
         {{- end }}
       {{- end }}
       {{- $cves := where $publicItems "cve_url" "ne" nil }}
-      {{- $featured := first 2 $cves }}
-      {{- with $featured }}
-      <div class="security-featured-grid">
-        {{- range . }}
-        {{- $parts := split .title " · " }}
-        <article class="security-featured-card">
-          <span class="security-cve-id">{{ index $parts 0 }}</span>
-          <h3>{{ delimit (after 1 $parts) " · " }}</h3>
-          <div class="security-card-actions">
-            <a class="about-cve-link" href="{{ .cve_url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ .title }}：CVE 官方记录">CVE 官方记录 <span aria-hidden="true">↗</span></a>
-            {{- $sourceLabel := .source_label | default "厂商公告" }}
-            <a class="security-source-link" href="{{ .url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ .title }}：{{ $sourceLabel }}">{{ $sourceLabel }} <span aria-hidden="true">↗</span></a>
+      {{- $ghsas := where $publicItems "cve_url" "eq" nil }}
+      {{- if $publicItems }}
+      {{- $groups := slice (dict "mode" "cve" "label" "已获 CVE 编号" "items" $cves) (dict "mode" "ghsa" "label" "已获 GHSA 编号" "items" $ghsas) }}
+      {{- $defaultMode := cond (gt (len $cves) 0) "cve" "ghsa" }}
+      <div class="security-orbit" id="security-orbit" role="group" aria-label="公开披露编号">
+        {{- range $groups }}
+        {{- if .items }}
+        <input class="security-orbit-mode" type="radio" name="security-orbit-mode" id="security-orbit-{{ .mode }}" data-orbit-mode="{{ .mode }}" aria-label="{{ .label }}，{{ len .items }} 条" aria-controls="security-orbit-links-{{ .mode }}"{{ if eq .mode $defaultMode }} checked{{ end }}>
+        {{- end }}
+        {{- end }}
+        <div class="security-orbit-totals">
+          {{- range $groups }}
+          {{- if .items }}
+          <label class="security-orbit-total" for="security-orbit-{{ .mode }}">
+            <span class="security-orbit-{{ .mode }}-count">{{ len .items }}</span>
+            <span class="security-orbit-caption">{{ .label }}</span>
+          </label>
+          {{- end }}
+          {{- end }}
+        </div>
+        <div class="security-orbit-field" data-security-orbit data-pagefind-ignore>
+          <div class="security-orbit-decoration" aria-hidden="true">
+            <div class="security-orbit-sphere"></div>
           </div>
-        </article>
-        {{- end }}
+          {{- range $groups }}
+          {{- if .items }}
+          <div class="security-orbit-tags" id="security-orbit-links-{{ .mode }}" data-orbit-panel="{{ .mode }}" role="group" aria-label="{{ .label }}">
+            {{- range .items }}
+            {{- $id := index (split .title " · ") 0 }}
+            <a data-disclosure-id="{{ $id }}" draggable="false" href="{{ .cve_url | default .url }}" target="_blank" rel="noopener noreferrer" title="{{ .title }}">{{ $id }}</a>
+            {{- end }}
+          </div>
+          {{- end }}
+          {{- end }}
+        </div>
       </div>
+      {{- $orbitScript := resources.Get "js/security-orbit.js" | minify | fingerprint }}
+      <script defer src="{{ $orbitScript.RelPermalink }}" integrity="{{ $orbitScript.Data.Integrity }}" crossorigin="anonymous"></script>
       {{- end }}
-      <h3 class="security-directory-title">完整披露目录</h3>
-      <div class="security-directory">
-        {{- $items := (after (len $featured) $cves) | append (where $publicItems "cve_url" "eq" nil) }}
-        {{- $vendors := slice
-          (dict "name" "Privasys" "prefix" "https://github.com/Privasys/")
-          (dict "name" "Veraison" "prefix" "https://github.com/veraison/")
-          (dict "name" "Cocos AI" "prefix" "https://github.com/ultravioletrs/cocos/")
-          (dict "name" "Contrast" "prefix" "https://github.com/edgelesssys/contrast/")
-          (dict "name" "MarbleRun" "prefix" "https://github.com/edgelesssys/marblerun/")
-          (dict "name" "OpenNHP" "prefix" "https://github.com/OpenNHP/opennhp/")
-          (dict "name" "VikBooking") }}
-        {{- range $vendor := $vendors }}
-        {{- $entries := slice }}
-        {{- range $items }}
-          {{- if or (eq .vendor $vendor.name) (and (not .vendor) (hasPrefix .url ($vendor.prefix | default "#"))) }}{{ $entries = $entries | append . }}{{- end }}
-        {{- end }}
-        {{- if $entries }}
-        {{- $vendorCVEs := where $entries "cve_url" "ne" nil }}
-        {{- $vendorGHSAs := where $entries "cve_url" "eq" nil }}
-        <details class="security-vendor-group">
-          <summary><span class="security-vendor-name">{{ $vendor.name }}</span><span class="security-vendor-count">{{ with $vendorCVEs }}{{ len . }} CVE{{ end }}{{ if and $vendorCVEs $vendorGHSAs }} · {{ end }}{{ with $vendorGHSAs }}{{ len . }} GHSA{{ end }}</span><span class="security-expand" aria-hidden="true">+</span></summary>
-          <ul class="security-advisory-list">
-            {{- range $vendorCVEs }}
-            {{- $parts := split .title " · " }}
-            {{- $name := delimit (after 1 $parts) " · " | strings.TrimPrefix (printf "%s " $vendor.name) | strings.TrimPrefix "· " }}
-            <li class="security-cve-entry">
-              <a class="about-cve-link security-cve-id" href="{{ .cve_url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ index $parts 0 }}：CVE 官方记录">{{ index $parts 0 }}</a>
-              <a class="security-source-link security-advisory-name" href="{{ .url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ .title }}：{{ .source_label | default "厂商公告" }}">{{ $name }}&nbsp;<span class="security-advisory-arrow" aria-hidden="true">↗</span></a>
-              {{- if .attribution_url }}
-              <a class="security-credit" href="{{ .attribution_url }}" target="_blank" rel="noopener noreferrer">{{ .attribution }}&nbsp;<span aria-hidden="true">↗</span></a>
-              {{- else if .attribution }}
-              <span class="security-credit">{{ .attribution }}</span>
-              {{- end }}
-            </li>
-            {{- end }}
-            {{- range $vendorGHSAs }}
-            {{- $parts := split .title " · " }}
-            {{- $name := delimit (after 1 $parts) " · " | strings.TrimPrefix (printf "%s " $vendor.name) | strings.TrimPrefix "· " }}
-            <li><a class="security-advisory" href="{{ .url }}" target="_blank" rel="noopener noreferrer"><span class="security-advisory-id">{{ index $parts 0 }}</span><span class="security-advisory-name">{{ $name }}&nbsp;<span class="security-advisory-arrow" aria-hidden="true">↗</span></span>{{ with .attribution }}<span class="security-credit">{{ . }}</span>{{ end }}</a></li>
-            {{- end }}
-          </ul>
-        </details>
-        {{- end }}
-        {{- end }}
-      </div>
     </section>
     {{- end }}
 

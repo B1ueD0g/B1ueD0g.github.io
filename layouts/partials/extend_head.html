@@ -16,6 +16,10 @@
   {{- $notFoundCSS := resources.Get "css/not-found.css" | minify | fingerprint -}}
 <link rel="stylesheet" href="{{ $notFoundCSS.RelPermalink }}" integrity="{{ $notFoundCSS.Data.Integrity }}" crossorigin="anonymous">
 {{- end -}}
+{{- if and (.Param "useProfileData") (eq (.Param "profileView") "research") -}}
+  {{- $orbitCSS := resources.Get "css/security-orbit.css" | minify | fingerprint -}}
+<link rel="stylesheet" href="{{ $orbitCSS.RelPermalink }}" integrity="{{ $orbitCSS.Data.Integrity }}" crossorigin="anonymous">
+{{- end -}}
 <link rel="sitemap" type="application/xml" title="Sitemap" href="{{ "sitemap.xml" | absURL }}">
 <link rel="icon" type="image/svg+xml" href="{{ site.Params.branding.faviconSvgLight | default "/branding/favicon-light.svg" | absURL }}" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/svg+xml" href="{{ site.Params.branding.faviconSvgDark | default "/branding/favicon-dark.svg" | absURL }}" media="(prefers-color-scheme: dark)">
