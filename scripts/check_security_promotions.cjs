@@ -13,10 +13,14 @@ const vendorPrefixes = [
   ['Privasys', 'https://github.com/Privasys/'],
   ['Veraison', 'https://github.com/veraison/'],
   ['Cocos AI', 'https://github.com/ultravioletrs/cocos/'],
-  ['Contrast', 'https://github.com/edgelesssys/contrast/']
+  ['Contrast', 'https://github.com/edgelesssys/contrast/'],
+  ['MarbleRun', 'https://github.com/edgelesssys/marblerun/'],
+  ['OpenNHP', 'https://github.com/OpenNHP/opennhp/'],
+  ['VikBooking', null]
 ];
 const expectedCves = [
-  'CVE-2026-92701', 'CVE-2026-92702', 'CVE-2026-109358', 'CVE-2026-145829',
+  'CVE-2026-92701', 'CVE-2026-92702', 'CVE-2026-109358', 'CVE-2026-145829', 'CVE-2026-100833',
+  'CVE-2022-1407', 'CVE-2022-1408', 'CVE-2022-1409',
   ...Array.from({length:5}, (_, i) => `CVE-2026-${108265 + i}`),
   ...Array.from({length:13}, (_, i) => `CVE-2026-${137018 + i}`)
 ].sort();
@@ -43,7 +47,8 @@ function validateInventory(actual, expectedIds, expectedSources, promotions) {
   const ledger = JSON.parse(await fs.readFile(path.join(__dirname, '../docs/profile-refresh-2026-10-04.json'), 'utf8'));
   const inventory = JSON.parse(await fs.readFile(path.join(__dirname, '../docs/public-security-audit-2026-12-01.json'), 'utf8'));
   const cna = JSON.parse(await fs.readFile(path.join(__dirname, '../docs/public-cna-records.json'), 'utf8'));
-  const records = [...inventory.records, ...cna.records];
+  const additions = JSON.parse(await fs.readFile(path.join(__dirname, '../docs/public-disclosure-additions-2026-12-07.json'), 'utf8'));
+  const records = [...inventory.records, ...cna.records, ...additions.research_records, ...additions.historical_records, ...additions.advisories];
   assert.deepEqual(ledger.security_promotions.map(p => p.cve).sort(), Array.from({length:5}, (_, i) => `CVE-2026-${108265 + i}`));
   // Verify each card and its two source links against the public inventory.
   const promotions = records.filter(r => r.cve_id).map(r => ({cve:r.cve_id, ghsa:r.ghsa_id, url:r.url, vendorGroup:r.vendor, cve_url:`https://www.cve.org/CVERecord?id=${r.cve_id}`}));
@@ -51,10 +56,10 @@ function validateInventory(actual, expectedIds, expectedSources, promotions) {
   const featured = ['CVE-2026-92701', 'CVE-2026-92702'];
   const expectedSources = records.map(r => r.url);
   const directory = records.filter(r => !r.cve_id);
-  assert.equal(records.length, 40, 'Current public inventory must contain 40 unique records');
-  assert.equal(new Set(expectedSources).size, 40, 'Public inventory contains duplicate advisory sources');
-  assert.deepEqual(expectedIds.slice().sort(), expectedCves, 'Current public inventory must contain the verified 22 CVEs');
-  assert.equal(directory.length, 18, 'Current public inventory must contain 18 GHSA-only entries');
+  assert.equal(records.length, 47, 'Current public inventory must contain 47 unique records');
+  assert.equal(new Set(expectedSources).size, 47, 'Public inventory contains duplicate advisory sources');
+  assert.deepEqual(expectedIds.slice().sort(), expectedCves, 'Current public inventory must contain the verified 26 CVEs');
+  assert.equal(directory.length, 21, 'Current public inventory must contain 21 GHSA-only entries');
   assert.deepEqual(records.filter(r => newGhsas.includes(r.ghsa_id)).map(r => r.ghsa_id).sort(), newGhsas.slice().sort(), 'New public GHSA set is incomplete');
   const contrastPromotion = promotions.find(p => p.ghsa === 'GHSA-376m-h37w-4rvq');
   assert(contrastPromotion && contrastPromotion.cve === 'CVE-2026-109358', 'Contrast GHSA was not upgraded to its official CVE');
@@ -96,13 +101,22 @@ function validateInventory(actual, expectedIds, expectedSources, promotions) {
         assert(!publishedWorkTitles.some(t => pendingStandards.includes(t.trim())), 'Unreleased standard appeared in the published panel');
         const groups = await page.locator('.security-vendor-group').evaluateAll(es => es.map(e => ({name:e.querySelector('.security-vendor-name').textContent.trim(), cves:e.querySelectorAll('.security-cve-entry').length, ghsas:e.querySelectorAll('.security-advisory').length, label:e.querySelector('.security-vendor-count').textContent.trim(), open:e.open})));
         assert.deepEqual(groups, vendorPrefixes.map(([name,prefix]) => {
-          const cves = promotions.filter(r => (r.vendorGroup ? r.vendorGroup === name : r.url.startsWith(prefix)) && !featured.includes(r.cve)).length;
-          const ghsas = directory.filter(r => r.url.startsWith(prefix)).length;
+          const cves = promotions.filter(r => (r.vendorGroup ? r.vendorGroup === name : prefix && r.url.startsWith(prefix)) && !featured.includes(r.cve)).length;
+          const ghsas = directory.filter(r => prefix && r.url.startsWith(prefix)).length;
           return {name,cves,ghsas,label:[cves && `${cves} CVE`, ghsas && `${ghsas} GHSA`].filter(Boolean).join(' · '),open:false};
         }).filter(g => g.cves > 0 || g.ghsas > 0));
         const contrast = page.locator('.security-vendor-group').filter({has:page.getByText('Contrast', {exact:true})});
         const cnaAdvisory = contrast.locator('a.security-source-link[href="https://github.com/advisories/GHSA-cfr4-mrfp-44px"]');
         assert.match(await cnaAdvisory.getAttribute('aria-label'), /CVE-2026-145829.+GitHub 公告$/);
+        const researchCredit = contrast.locator('.security-cve-entry').filter({hasText:'CVE-2026-100833'}).locator('a.security-credit');
+        assert.equal(await researchCredit.getAttribute('href'), additions.research_records[0].research_credit.source_url);
+        assert.match(await researchCredit.textContent(), /卜宋博 · 独立发现（研究草案）/);
+        const vikBooking = page.locator('.security-vendor-group').filter({has:page.getByText('VikBooking', {exact:true})});
+        assert.deepEqual(await vikBooking.locator('.security-credit').allTextContents(), Array(3).fill('卜宋博 · 历史署名 Gabriel3476'));
+        for (const advisory of additions.advisories) {
+          const credit = page.locator(`a.security-advisory[href="${advisory.url}"] .security-credit`);
+          assert.equal(await credit.textContent(), advisory.credit.type === 'finder' ? '卜宋博 · 发现者' : '卜宋博 · 报告者');
+        }
         assert.equal(await page.locator('.security-advisory-list li:visible').count(), 0, 'Directory rows must be hidden by default');
         const layout = await page.evaluate(() => {
           const grid = document.querySelector('.security-featured-grid').getBoundingClientRect();

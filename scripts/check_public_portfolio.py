@@ -16,16 +16,32 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 AUDIT = ROOT / "docs/public-security-audit-2026-12-01.json"
 CNA_AUDIT = ROOT / "docs/public-cna-records.json"
+DISCLOSURE_ADDITIONS = ROOT / "docs/public-disclosure-additions-2026-12-07.json"
 PREVIOUS_AUDIT = ROOT / "docs/public-security-audit-2026-11-01.json"
 LEGACY_AUDIT = ROOT / "docs/public-security-audit-2026-10-17.json"
 REFRESH = ROOT / "docs/portfolio-refresh-2026-10-17.json"
 NEW_CVES = {f"CVE-2026-{number}" for number in range(137018, 137031)}
+HISTORICAL_CVES = {f"CVE-2022-{number}" for number in range(1407, 1410)}
 EXPECTED_CVES = {
-    "CVE-2026-92701", "CVE-2026-92702", "CVE-2026-109358", "CVE-2026-145829",
+    "CVE-2026-92701", "CVE-2026-92702", "CVE-2026-109358", "CVE-2026-145829", "CVE-2026-100833",
     *(f"CVE-2026-{108265 + offset}" for offset in range(5)),
     *NEW_CVES,
+    *HISTORICAL_CVES,
 }
-INVENTORY_COUNTS_ERROR = "Wrong current inventory counts: expected 40 public, 22 CVE, 18 GHSA-only"
+INVENTORY_COUNTS_ERROR = "Wrong current inventory counts: expected 47 public, 26 CVE, 21 GHSA-only"
+ADDITIONAL_GHSA_ROLES = {
+    "GHSA-p7cc-p7c9-j9xc": "finder",
+    "GHSA-9hmw-wr3m-ggcf": "reporter",
+    "GHSA-ccph-wgxr-g5v2": "reporter",
+}
+ADDITIONAL_ATTRIBUTIONS = {
+    "GHSA-p7cc-p7c9-j9xc": "卜宋博 · 发现者",
+    "GHSA-9hmw-wr3m-ggcf": "卜宋博 · 报告者",
+    "GHSA-ccph-wgxr-g5v2": "卜宋博 · 报告者",
+    "CVE-2026-100833": "卜宋博 · 独立发现（研究草案）",
+    "CVE-2026-145829": "卜宋博 · 共同发现",
+    **dict.fromkeys(HISTORICAL_CVES, "卜宋博 · 历史署名 Gabriel3476"),
+}
 NEW_GHSAS = {
     "GHSA-qp28-6j56-j83v", "GHSA-j83r-456j-5qj2", "GHSA-58mm-x75f-qv9h",
     "GHSA-83wg-c3jj-cf77", "GHSA-2w6f-8xrm-f9xw", "GHSA-gh56-wjpj-xppq",
@@ -48,6 +64,7 @@ class PortfolioHTML(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.sections = []
         self.security_sources = []
+        self.security_attributions = []
         self.cve_links = []
         self.work_links = []
         self.security_text = []
@@ -69,6 +86,8 @@ class PortfolioHTML(HTMLParser):
                     self.security_sources.append(href)
                 if "about-cve-link" in classes:
                     self.cve_links.append(href)
+                if "security-credit" in classes:
+                    self.security_attributions.append(href)
             if "about-work-panel-published" in self.sections:
                 self.work_links.append(href)
             if "about-ietf" in self.sections and "about-ietf-item" in attrs.get("class", "").split():
@@ -98,13 +117,16 @@ def validate(data, audit, refresh):
     errors = []
     advisories = audit["records"]
     cna_records = audit.get("cna_records", [])
-    records = [*advisories, *cna_records]
+    additional_advisories = audit.get("additional_advisories", [])
+    research_records = audit.get("research_records", [])
+    historical_records = audit.get("historical_records", [])
+    records = [*advisories, *cna_records, *additional_advisories, *research_records, *historical_records]
     items = data["security"]["items"]
-    if len(advisories) != 39 or len(records) != 40 or sum(bool(r.get("cve_id")) for r in records) != 22 or sum(not r.get("cve_id") for r in records) != 18:
+    if len(advisories) != 39 or len(records) != 47 or sum(bool(r.get("cve_id")) for r in records) != 26 or sum(not r.get("cve_id") for r in records) != 21:
         errors.append(INVENTORY_COUNTS_ERROR)
     if {r["cve_id"] for r in records if r.get("cve_id")} != EXPECTED_CVES:
         errors.append("Wrong current CVE identifier set")
-    new_records = [r for r in records if r["ghsa_id"] in NEW_GHSAS]
+    new_records = [r for r in advisories if r["ghsa_id"] in NEW_GHSAS]
     if len(new_records) != 9 or any(r.get("cve_id") or r["repo"] != "Privasys/enclave-os-virtual" for r in new_records):
         errors.append("Missing or misclassified newly public GHSA records")
     if Counter(x["url"] for x in items) != Counter(x["url"] for x in records):
@@ -146,6 +168,55 @@ def validate(data, audit, refresh):
             or record["url"] != f"https://github.com/advisories/{record['ghsa_id']}"
         ):
             errors.append("CNA record lacks a public GitHub advisory match")
+    if Counter(r["ghsa_id"] for r in additional_advisories) != Counter(ADDITIONAL_GHSA_ROLES.keys()):
+        errors.append("Missing or unexpected additional GitHub advisories")
+    for record in additional_advisories:
+        if (
+            record.get("state") != "published"
+            or not record.get("published_at")
+            or record.get("closed_at")
+            or record.get("withdrawn_at")
+            or record.get("cve_id")
+            or record["url"] != f"https://github.com/{record['repo']}/security/advisories/{record['ghsa_id']}"
+        ):
+            errors.append("Additional GitHub advisory lacks matching public evidence")
+        if record.get("credit") != {"user": "B1ueD0g", "type": ADDITIONAL_GHSA_ROLES.get(record["ghsa_id"])}:
+            errors.append("Additional GitHub advisory has a mismatched public credit role")
+    for record in research_records:
+        if (
+            record.get("cve_state") != "PUBLISHED"
+            or not record.get("published_at")
+            or record.get("cve_source") != f"https://cveawg.mitre.org/api/cve/{record['cve_id']}"
+            or record["url"] != f"https://github.com/{record['repo']}/security/advisories/{record['ghsa_id']}"
+        ):
+            errors.append("Research-linked CVE lacks matching official publication evidence")
+        credit = record.get("research_credit", {})
+        if credit.get("value") != "Songbo Bu" or credit.get("type") != "independent-finder" or not credit.get("source_url"):
+            errors.append("Research-linked CVE lacks documented independent finder credit")
+    identity = audit.get("historical_identity", {})
+    if historical_records and identity != {
+        "github_account_id": 41796016,
+        "current_login": "B1ueD0g",
+        "historical_login": "Gabriel3476",
+        "archived_profile": "https://web.archive.org/web/20220524224511/https://github.com/Gabriel3476/",
+        "current_profile": "https://github.com/B1ueD0g",
+    }:
+        errors.append("Historical CVE credit lacks the verified GitHub account match")
+    for record in historical_records:
+        if (
+            record.get("cve_state") != "PUBLISHED"
+            or record.get("assigner") != "WPScan"
+            or not record.get("published_at")
+            or record.get("cve_source") != f"https://cveawg.mitre.org/api/cve/{record['cve_id']}"
+            or not record["url"].startswith("https://wpscan.com/vulnerability/")
+        ):
+            errors.append("Historical CVE lacks matching WPScan publication evidence")
+        credit = record.get("credit", {})
+        if (
+            credit.get("value", "").casefold() != identity.get("historical_login", "").casefold()
+            or set(credit.get("roles", [])) != {"original-researcher", "submitter"}
+        ):
+            errors.append("Historical CVE has a mismatched WPScan credit")
     for item in items:
         if item.get("state") != "published" or item.get("closed_at") or item.get("withdrawn_at"):
             errors.append("Non-public security item must not be in the portfolio")
@@ -157,8 +228,11 @@ def validate(data, audit, refresh):
             cve_url = f"https://www.cve.org/CVERecord?id={source['cve_id']}" if source.get("cve_id") else None
             if item.get("cve_url") != cve_url:
                 errors.append("CVE source mapping mismatch")
-            if source.get("vendor") and (source["vendor"] != item.get("vendor") or item.get("source_label") != "GitHub 公告"):
-                errors.append("CNA record has a mismatched vendor group or advisory label")
+            source_label = "WPScan 公告" if source.get("assigner") == "WPScan" else "GitHub 公告"
+            if source.get("vendor") and (source["vendor"] != item.get("vendor") or item.get("source_label") != source_label):
+                errors.append("Portfolio CVE has a mismatched vendor group or advisory label")
+            if item.get("attribution") != ADDITIONAL_ATTRIBUTIONS.get(expected) or item.get("attribution_url") != source.get("research_credit", {}).get("source_url"):
+                errors.append("Portfolio attribution differs from the verified credit")
     ietf = {x["url"]: x for x in data["ietf"]["items"]}
     for url, version in IETF_UPDATES.items():
         if ietf.get(url, {}).get("version") != version:
@@ -185,8 +259,11 @@ def validate_html(data, refresh, html):
     public = [x for x in data["security"]["items"] if x.get("state") == "published" and not x.get("closed_at") and not x.get("withdrawn_at")]
     assert Counter(page.security_sources) == Counter(x["url"] for x in public), "Rendered public sources missing or duplicated"
     assert Counter(page.cve_links) == Counter(x["cve_url"] for x in public if x.get("cve_url")), "Official CVE links missing or duplicated"
+    assert Counter(page.security_attributions) == Counter(x["attribution_url"] for x in public if x.get("attribution_url")), "Research attribution links missing or duplicated"
     for item in public:
         assert item["title"].split(" · ")[0] in "".join(page.security_text)
+        if item.get("attribution"):
+            assert item["attribution"] in "".join(page.security_text), "Public attribution label missing"
     media = refresh["media"]
     assert page.work_links.count(media["url"]) == 2, "Interview title and open link must use the desktop URL"
     assert media["title"] in "".join(page.work_text) and "媒体-访谈" in "".join(page.work_text), "Interview omitted from the published Works panel"
@@ -232,6 +309,11 @@ def main():
     data = yaml.safe_load((ROOT / "data/about.yaml").read_text())
     audit = json.loads(AUDIT.read_text())
     audit["cna_records"] = json.loads(CNA_AUDIT.read_text())["records"]
+    additions = json.loads(DISCLOSURE_ADDITIONS.read_text())
+    audit["additional_advisories"] = additions["advisories"]
+    audit["research_records"] = additions["research_records"]
+    audit["historical_identity"] = additions["historical_identity"]
+    audit["historical_records"] = additions["historical_records"]
     refresh = json.loads(REFRESH.read_text())
     errors = validate(data, audit, refresh)
     if errors:
@@ -253,6 +335,18 @@ def main():
     bad = deepcopy(audit)
     bad["cna_records"][0]["cve_state"] = "RESERVED"
     assert "CNA record lacks official publication evidence" in validate(data, bad, refresh)
+    negative_count += 1
+    bad = deepcopy(audit)
+    bad["additional_advisories"][1]["credit"]["type"] = "finder"
+    assert "Additional GitHub advisory has a mismatched public credit role" in validate(data, bad, refresh)
+    negative_count += 1
+    bad = deepcopy(audit)
+    bad["historical_identity"]["github_account_id"] += 1
+    assert "Historical CVE credit lacks the verified GitHub account match" in validate(data, bad, refresh)
+    negative_count += 1
+    bad = deepcopy(data)
+    next(x for x in bad["security"]["items"] if x["title"].startswith("CVE-2026-100833"))["attribution"] = "卜宋博 · 官方 Finder"
+    assert "Portfolio attribution differs from the verified credit" in validate(bad, audit, refresh)
     negative_count += 1
     bad = deepcopy(data)
     bad["security"]["items"].append(deepcopy(bad["security"]["items"][0]))
@@ -300,7 +394,7 @@ def main():
     negative_count += 1
     validate_html(data, refresh, (ROOT / "public/research/index.html").read_text())
     check_real_visibility_fixture(data, refresh)
-    print(f"PASS: 40 public credited records (22 CVE, 18 GHSA-only); current IETF revisions and pending standards; canonical interview; {negative_count} rejected negative controls; real Hugo closed/draft/withdrawn visibility fixture.")
+    print(f"PASS: 47 public disclosures (26 CVE, 21 GHSA-only); current IETF revisions and pending standards; canonical interview; {negative_count} rejected negative controls; real Hugo closed/draft/withdrawn visibility fixture.")
 
 
 if __name__ == "__main__":

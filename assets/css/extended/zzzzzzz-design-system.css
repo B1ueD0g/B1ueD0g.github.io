@@ -7915,6 +7915,15 @@ body.home-page .home-search-wrap {
 .security-advisory-id { padding-inline: 5px; font-size: 0.65rem; }
 .security-advisory-name { font-size: 0.82rem; line-height: 1.4; overflow-wrap: anywhere; }
 .security-advisory-arrow { color: var(--bd-ui-accent); font-family: var(--bd-font-ui); }
+.security-credit,
+.security-cve-entry a.security-credit {
+  color: var(--bd-ink-muted);
+  font-family: var(--bd-font-ui);
+  font-size: 0.72rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.security-cve-entry a.security-credit { text-decoration: underline; text-underline-offset: 2px; }
 .security-cve-entry a:hover,
 .security-advisory:hover .security-advisory-name {
   text-decoration: underline;

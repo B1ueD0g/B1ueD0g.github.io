@@ -1,0 +1,83 @@
+{
+  "research_records": [
+    {
+      "cve_id": "CVE-2026-100833",
+      "cve_state": "PUBLISHED",
+      "published_at": "2026-09-27T01:28:32.099Z",
+      "cve_source": "https://cveawg.mitre.org/api/cve/CVE-2026-100833",
+      "repo": "edgelesssys/contrast",
+      "ghsa_id": "GHSA-m2qg-wrxv-h898",
+      "url": "https://github.com/edgelesssys/contrast/security/advisories/GHSA-m2qg-wrxv-h898",
+      "research_credit": {
+        "value": "Songbo Bu",
+        "type": "independent-finder",
+        "source_url": "https://www.ietf.org/archive/id/draft-intra-handshake-fail-67.html#table-4"
+      }
+    }
+  ],
+  "historical_identity": {
+    "github_account_id": 41796016,
+    "current_login": "B1ueD0g",
+    "historical_login": "Gabriel3476",
+    "archived_profile": "https://web.archive.org/web/20220524224511/https://github.com/Gabriel3476/",
+    "current_profile": "https://github.com/B1ueD0g"
+  },
+  "historical_records": [
+    {
+      "cve_id": "CVE-2022-1407",
+      "vendor": "VikBooking",
+      "assigner": "WPScan",
+      "cve_state": "PUBLISHED",
+      "published_at": "2022-05-16T14:30:55.000Z",
+      "cve_source": "https://cveawg.mitre.org/api/cve/CVE-2022-1407",
+      "credit": {"value": "Gabriel3476", "roles": ["original-researcher", "submitter"]},
+      "url": "https://wpscan.com/vulnerability/19a9e266-daf6-4cc5-a300-2b5436b6d07d/"
+    },
+    {
+      "cve_id": "CVE-2022-1408",
+      "vendor": "VikBooking",
+      "assigner": "WPScan",
+      "cve_state": "PUBLISHED",
+      "published_at": "2022-05-16T14:30:56.000Z",
+      "cve_source": "https://cveawg.mitre.org/api/cve/CVE-2022-1408",
+      "credit": {"value": "gabriel3476", "roles": ["original-researcher", "submitter"]},
+      "url": "https://wpscan.com/vulnerability/48dccf4c-07e0-4877-867d-f8f43aeb5705/"
+    },
+    {
+      "cve_id": "CVE-2022-1409",
+      "vendor": "VikBooking",
+      "assigner": "WPScan",
+      "cve_state": "PUBLISHED",
+      "published_at": "2022-05-16T14:30:58.000Z",
+      "cve_source": "https://cveawg.mitre.org/api/cve/CVE-2022-1409",
+      "credit": {"value": "Gabriel3476", "roles": ["original-researcher", "submitter"]},
+      "url": "https://wpscan.com/vulnerability/1330f8f7-4a59-4e9d-acae-21656a4101fe/"
+    }
+  ],
+  "advisories": [
+    {
+      "ghsa_id": "GHSA-p7cc-p7c9-j9xc",
+      "repo": "edgelesssys/marblerun",
+      "url": "https://github.com/edgelesssys/marblerun/security/advisories/GHSA-p7cc-p7c9-j9xc",
+      "published_at": "2026-11-13T14:06:40Z",
+      "state": "published",
+      "credit": {"user": "B1ueD0g", "type": "finder"}
+    },
+    {
+      "ghsa_id": "GHSA-9hmw-wr3m-ggcf",
+      "repo": "OpenNHP/opennhp",
+      "url": "https://github.com/OpenNHP/opennhp/security/advisories/GHSA-9hmw-wr3m-ggcf",
+      "published_at": "2026-11-24T06:57:00Z",
+      "state": "published",
+      "credit": {"user": "B1ueD0g", "type": "reporter"}
+    },
+    {
+      "ghsa_id": "GHSA-ccph-wgxr-g5v2",
+      "repo": "OpenNHP/opennhp",
+      "url": "https://github.com/OpenNHP/opennhp/security/advisories/GHSA-ccph-wgxr-g5v2",
+      "published_at": "2026-11-24T06:57:01Z",
+      "state": "published",
+      "credit": {"user": "B1ueD0g", "type": "reporter"}
+    }
+  ]
+}
