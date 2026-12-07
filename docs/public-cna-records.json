@@ -1,0 +1,21 @@
+{
+  "records": [
+    {
+      "cve_id": "CVE-2026-145829",
+      "vendor": "Contrast",
+      "assigner": "VulnCheck",
+      "cve_state": "PUBLISHED",
+      "published_at": "2026-12-06T18:29:03.359Z",
+      "cve_source": "https://cveawg.mitre.org/api/cve/CVE-2026-145829",
+      "credits": [
+        {"value": "Muhammad Usama Sardar", "type": "finder"},
+        {"value": "Songbo Bu", "type": "finder"}
+      ],
+      "ghsa_id": "GHSA-cfr4-mrfp-44px",
+      "advisory_type": "unreviewed",
+      "url": "https://github.com/advisories/GHSA-cfr4-mrfp-44px",
+      "advisory_published_at": "2026-12-06T21:30:32Z",
+      "withdrawn_at": null
+    }
+  ]
+}

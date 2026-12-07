@@ -15,16 +15,17 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 AUDIT = ROOT / "docs/public-security-audit-2026-12-01.json"
+CNA_AUDIT = ROOT / "docs/public-cna-records.json"
 PREVIOUS_AUDIT = ROOT / "docs/public-security-audit-2026-11-01.json"
 LEGACY_AUDIT = ROOT / "docs/public-security-audit-2026-10-17.json"
 REFRESH = ROOT / "docs/portfolio-refresh-2026-10-17.json"
 NEW_CVES = {f"CVE-2026-{number}" for number in range(137018, 137031)}
 EXPECTED_CVES = {
-    "CVE-2026-92701", "CVE-2026-92702", "CVE-2026-109358",
+    "CVE-2026-92701", "CVE-2026-92702", "CVE-2026-109358", "CVE-2026-145829",
     *(f"CVE-2026-{108265 + offset}" for offset in range(5)),
     *NEW_CVES,
 }
-INVENTORY_COUNTS_ERROR = "Wrong current inventory counts: expected 39 public, 21 CVE, 18 GHSA-only"
+INVENTORY_COUNTS_ERROR = "Wrong current inventory counts: expected 40 public, 22 CVE, 18 GHSA-only"
 NEW_GHSAS = {
     "GHSA-qp28-6j56-j83v", "GHSA-j83r-456j-5qj2", "GHSA-58mm-x75f-qv9h",
     "GHSA-83wg-c3jj-cf77", "GHSA-2w6f-8xrm-f9xw", "GHSA-gh56-wjpj-xppq",
@@ -63,9 +64,10 @@ class PortfolioHTML(HTMLParser):
         if tag == "a":
             href = attrs.get("href", "")
             if "about-security" in self.sections:
-                if "/security/advisories/" in href:
+                classes = attrs.get("class", "").split()
+                if "security-source-link" in classes or "security-advisory" in classes:
                     self.security_sources.append(href)
-                if "about-cve-link" in attrs.get("class", "").split():
+                if "about-cve-link" in classes:
                     self.cve_links.append(href)
             if "about-work-panel-published" in self.sections:
                 self.work_links.append(href)
@@ -94,9 +96,11 @@ class PortfolioHTML(HTMLParser):
 
 def validate(data, audit, refresh):
     errors = []
-    records = audit["records"]
+    advisories = audit["records"]
+    cna_records = audit.get("cna_records", [])
+    records = [*advisories, *cna_records]
     items = data["security"]["items"]
-    if len(records) != 39 or sum(bool(r.get("cve_id")) for r in records) != 21 or sum(not r.get("cve_id") for r in records) != 18:
+    if len(advisories) != 39 or len(records) != 40 or sum(bool(r.get("cve_id")) for r in records) != 22 or sum(not r.get("cve_id") for r in records) != 18:
         errors.append(INVENTORY_COUNTS_ERROR)
     if {r["cve_id"] for r in records if r.get("cve_id")} != EXPECTED_CVES:
         errors.append("Wrong current CVE identifier set")
@@ -118,7 +122,7 @@ def validate(data, audit, refresh):
         for check in cross_checks
     ):
         errors.append("New CVE records lack matching published official references")
-    for record in records:
+    for record in advisories:
         if record.get("state") != "published" or record.get("closed_at") or record.get("withdrawn_at"):
             errors.append("Inventory contains a non-public or withdrawn report")
         credit = record.get("credit", {})
@@ -126,6 +130,22 @@ def validate(data, audit, refresh):
             errors.append("Inventory lacks accepted personal Finder credit")
         if not record["url"].endswith("/" + record["ghsa_id"]) or not record.get("published_at"):
             errors.append("Advisory identity or publication evidence missing")
+    for record in cna_records:
+        if (
+            record.get("cve_state") != "PUBLISHED"
+            or not record.get("assigner")
+            or not record.get("published_at")
+            or record.get("cve_source") != f"https://cveawg.mitre.org/api/cve/{record['cve_id']}"
+        ):
+            errors.append("CNA record lacks official publication evidence")
+        if {"value": "Songbo Bu", "type": "finder"} not in record.get("credits", []):
+            errors.append("CNA record lacks official personal Finder credit")
+        if (
+            not record.get("advisory_published_at")
+            or record.get("withdrawn_at")
+            or record["url"] != f"https://github.com/advisories/{record['ghsa_id']}"
+        ):
+            errors.append("CNA record lacks a public GitHub advisory match")
     for item in items:
         if item.get("state") != "published" or item.get("closed_at") or item.get("withdrawn_at"):
             errors.append("Non-public security item must not be in the portfolio")
@@ -137,6 +157,8 @@ def validate(data, audit, refresh):
             cve_url = f"https://www.cve.org/CVERecord?id={source['cve_id']}" if source.get("cve_id") else None
             if item.get("cve_url") != cve_url:
                 errors.append("CVE source mapping mismatch")
+            if source.get("vendor") and (source["vendor"] != item.get("vendor") or item.get("source_label") != "GitHub 公告"):
+                errors.append("CNA record has a mismatched vendor group or advisory label")
     ietf = {x["url"]: x for x in data["ietf"]["items"]}
     for url, version in IETF_UPDATES.items():
         if ietf.get(url, {}).get("version") != version:
@@ -209,6 +231,7 @@ def check_real_visibility_fixture(data, refresh):
 def main():
     data = yaml.safe_load((ROOT / "data/about.yaml").read_text())
     audit = json.loads(AUDIT.read_text())
+    audit["cna_records"] = json.loads(CNA_AUDIT.read_text())["records"]
     refresh = json.loads(REFRESH.read_text())
     errors = validate(data, audit, refresh)
     if errors:
@@ -222,6 +245,14 @@ def main():
     bad = deepcopy(audit)
     bad["records"][0]["credit"]["state"] = "pending"
     assert "Inventory lacks accepted personal Finder credit" in validate(data, bad, refresh)
+    negative_count += 1
+    bad = deepcopy(audit)
+    bad["cna_records"][0]["credits"] = [{"value": "Songbo Bu", "type": "reporter"}]
+    assert "CNA record lacks official personal Finder credit" in validate(data, bad, refresh)
+    negative_count += 1
+    bad = deepcopy(audit)
+    bad["cna_records"][0]["cve_state"] = "RESERVED"
+    assert "CNA record lacks official publication evidence" in validate(data, bad, refresh)
     negative_count += 1
     bad = deepcopy(data)
     bad["security"]["items"].append(deepcopy(bad["security"]["items"][0]))
@@ -269,7 +300,7 @@ def main():
     negative_count += 1
     validate_html(data, refresh, (ROOT / "public/research/index.html").read_text())
     check_real_visibility_fixture(data, refresh)
-    print(f"PASS: {len(audit['records'])} public credited advisories (21 CVE, 18 GHSA-only); current IETF revisions and pending standards; canonical interview; {negative_count} rejected negative controls; real Hugo closed/draft/withdrawn visibility fixture.")
+    print(f"PASS: 40 public credited records (22 CVE, 18 GHSA-only); current IETF revisions and pending standards; canonical interview; {negative_count} rejected negative controls; real Hugo closed/draft/withdrawn visibility fixture.")
 
 
 if __name__ == "__main__":

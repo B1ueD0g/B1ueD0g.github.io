@@ -16,7 +16,7 @@ const vendorPrefixes = [
   ['Contrast', 'https://github.com/edgelesssys/contrast/']
 ];
 const expectedCves = [
-  'CVE-2026-92701', 'CVE-2026-92702', 'CVE-2026-109358',
+  'CVE-2026-92701', 'CVE-2026-92702', 'CVE-2026-109358', 'CVE-2026-145829',
   ...Array.from({length:5}, (_, i) => `CVE-2026-${108265 + i}`),
   ...Array.from({length:13}, (_, i) => `CVE-2026-${137018 + i}`)
 ].sort();
@@ -42,17 +42,18 @@ function validateInventory(actual, expectedIds, expectedSources, promotions) {
 (async () => {
   const ledger = JSON.parse(await fs.readFile(path.join(__dirname, '../docs/profile-refresh-2026-10-04.json'), 'utf8'));
   const inventory = JSON.parse(await fs.readFile(path.join(__dirname, '../docs/public-security-audit-2026-12-01.json'), 'utf8'));
-  const records = inventory.records;
+  const cna = JSON.parse(await fs.readFile(path.join(__dirname, '../docs/public-cna-records.json'), 'utf8'));
+  const records = [...inventory.records, ...cna.records];
   assert.deepEqual(ledger.security_promotions.map(p => p.cve).sort(), Array.from({length:5}, (_, i) => `CVE-2026-${108265 + i}`));
   // Verify each card and its two source links against the public inventory.
-  const promotions = records.filter(r => r.cve_id).map(r => ({cve:r.cve_id, ghsa:r.ghsa_id, url:r.url, cve_url:`https://www.cve.org/CVERecord?id=${r.cve_id}`}));
+  const promotions = records.filter(r => r.cve_id).map(r => ({cve:r.cve_id, ghsa:r.ghsa_id, url:r.url, vendorGroup:r.vendor, cve_url:`https://www.cve.org/CVERecord?id=${r.cve_id}`}));
   const expectedIds = records.filter(r => r.cve_id).map(r => r.cve_id);
   const featured = ['CVE-2026-92701', 'CVE-2026-92702'];
   const expectedSources = records.map(r => r.url);
   const directory = records.filter(r => !r.cve_id);
-  assert.equal(records.length, 39, 'Current public inventory must contain 39 unique advisories');
-  assert.equal(new Set(expectedSources).size, 39, 'Public inventory contains duplicate vendor sources');
-  assert.deepEqual(expectedIds.slice().sort(), expectedCves, 'Current public inventory must contain the verified 21 CVEs');
+  assert.equal(records.length, 40, 'Current public inventory must contain 40 unique records');
+  assert.equal(new Set(expectedSources).size, 40, 'Public inventory contains duplicate advisory sources');
+  assert.deepEqual(expectedIds.slice().sort(), expectedCves, 'Current public inventory must contain the verified 22 CVEs');
   assert.equal(directory.length, 18, 'Current public inventory must contain 18 GHSA-only entries');
   assert.deepEqual(records.filter(r => newGhsas.includes(r.ghsa_id)).map(r => r.ghsa_id).sort(), newGhsas.slice().sort(), 'New public GHSA set is incomplete');
   const contrastPromotion = promotions.find(p => p.ghsa === 'GHSA-376m-h37w-4rvq');
@@ -74,7 +75,7 @@ function validateInventory(actual, expectedIds, expectedSources, promotions) {
         assert.equal(await page.locator('html').getAttribute('data-theme'), theme);
         const actual = await page.locator('#about-security').evaluate(e => ({
           ids:[...e.querySelectorAll('.security-cve-id')].map(x => x.textContent.trim()),
-          sources:[...e.querySelectorAll('a[href*="/security/advisories/"]')].map(x => x.href),
+          sources:[...e.querySelectorAll('a.security-source-link, a.security-advisory')].map(x => x.href),
           directory:[...e.querySelectorAll('.security-advisory')].map(x => x.href),
           featured:[...e.querySelectorAll('.security-featured-card .security-cve-id')].map(x => x.textContent.trim()),
           cveEntries:[...e.querySelectorAll('.security-featured-card, .security-cve-entry')].map(x => ({id:x.querySelector('.security-cve-id').textContent.trim(), cve:x.querySelector('.about-cve-link').href, vendor:x.querySelector('.security-source-link').href}))
@@ -95,10 +96,13 @@ function validateInventory(actual, expectedIds, expectedSources, promotions) {
         assert(!publishedWorkTitles.some(t => pendingStandards.includes(t.trim())), 'Unreleased standard appeared in the published panel');
         const groups = await page.locator('.security-vendor-group').evaluateAll(es => es.map(e => ({name:e.querySelector('.security-vendor-name').textContent.trim(), cves:e.querySelectorAll('.security-cve-entry').length, ghsas:e.querySelectorAll('.security-advisory').length, label:e.querySelector('.security-vendor-count').textContent.trim(), open:e.open})));
         assert.deepEqual(groups, vendorPrefixes.map(([name,prefix]) => {
-          const cves = promotions.filter(r => r.url.startsWith(prefix) && !featured.includes(r.cve)).length;
+          const cves = promotions.filter(r => (r.vendorGroup ? r.vendorGroup === name : r.url.startsWith(prefix)) && !featured.includes(r.cve)).length;
           const ghsas = directory.filter(r => r.url.startsWith(prefix)).length;
           return {name,cves,ghsas,label:[cves && `${cves} CVE`, ghsas && `${ghsas} GHSA`].filter(Boolean).join(' · '),open:false};
         }).filter(g => g.cves > 0 || g.ghsas > 0));
+        const contrast = page.locator('.security-vendor-group').filter({has:page.getByText('Contrast', {exact:true})});
+        const cnaAdvisory = contrast.locator('a.security-source-link[href="https://github.com/advisories/GHSA-cfr4-mrfp-44px"]');
+        assert.match(await cnaAdvisory.getAttribute('aria-label'), /CVE-2026-145829.+GitHub 公告$/);
         assert.equal(await page.locator('.security-advisory-list li:visible').count(), 0, 'Directory rows must be hidden by default');
         const layout = await page.evaluate(() => {
           const grid = document.querySelector('.security-featured-grid').getBoundingClientRect();

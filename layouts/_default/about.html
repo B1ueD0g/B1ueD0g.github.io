@@ -143,7 +143,8 @@
           <h3>{{ delimit (after 1 $parts) " · " }}</h3>
           <div class="security-card-actions">
             <a class="about-cve-link" href="{{ .cve_url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ .title }}：CVE 官方记录">CVE 官方记录 <span aria-hidden="true">↗</span></a>
-            <a class="security-source-link" href="{{ .url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ .title }}：厂商公告">厂商公告 <span aria-hidden="true">↗</span></a>
+            {{- $sourceLabel := .source_label | default "厂商公告" }}
+            <a class="security-source-link" href="{{ .url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ .title }}：{{ $sourceLabel }}">{{ $sourceLabel }} <span aria-hidden="true">↗</span></a>
           </div>
         </article>
         {{- end }}
@@ -155,7 +156,7 @@
         {{- range $vendor := slice (dict "name" "Privasys" "prefix" "https://github.com/Privasys/") (dict "name" "Veraison" "prefix" "https://github.com/veraison/") (dict "name" "Cocos AI" "prefix" "https://github.com/ultravioletrs/cocos/") (dict "name" "Contrast" "prefix" "https://github.com/edgelesssys/contrast/") }}
         {{- $entries := slice }}
         {{- range $items }}
-          {{- if hasPrefix .url $vendor.prefix }}{{ $entries = $entries | append . }}{{- end }}
+          {{- if or (eq .vendor $vendor.name) (and (not .vendor) (hasPrefix .url $vendor.prefix)) }}{{ $entries = $entries | append . }}{{- end }}
         {{- end }}
         {{- if $entries }}
         {{- $vendorCVEs := where $entries "cve_url" "ne" nil }}
@@ -168,7 +169,7 @@
             {{- $name := delimit (after 1 $parts) " · " | strings.TrimPrefix (printf "%s " $vendor.name) | strings.TrimPrefix "· " }}
             <li class="security-cve-entry">
               <a class="about-cve-link security-cve-id" href="{{ .cve_url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ index $parts 0 }}：CVE 官方记录">{{ index $parts 0 }}</a>
-              <a class="security-source-link security-advisory-name" href="{{ .url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ .title }}：厂商公告">{{ $name }}&nbsp;<span class="security-advisory-arrow" aria-hidden="true">↗</span></a>
+              <a class="security-source-link security-advisory-name" href="{{ .url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ .title }}：{{ .source_label | default "厂商公告" }}">{{ $name }}&nbsp;<span class="security-advisory-arrow" aria-hidden="true">↗</span></a>
             </li>
             {{- end }}
             {{- range $vendorGHSAs }}
