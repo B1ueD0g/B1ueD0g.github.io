@@ -103,7 +103,7 @@ jobs:
       - name: Enforce the release link gate
         env:
           LYCHEE_EXIT_CODE: ${{ steps.release-links.outputs.exit_code }}
-        run: python3 scripts/check_release_links.py "$RUNNER_TEMP/release-links.json" "$LYCHEE_EXIT_CODE"
+        run: python3 scripts/check_release_links.py "$RUNNER_TEMP/release-links.json" "$LYCHEE_EXIT_CODE" --public-root public
 
       - name: Build Pagefind index
         run: npm run index:search

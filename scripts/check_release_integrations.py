@@ -14,8 +14,11 @@ import tempfile
 import threading
 import tomllib
 import unittest
+from html import escape
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from unittest.mock import patch
+from urllib.parse import urlencode
 
 sys.dont_write_bytecode = True
 from check_release_links import STANDARDS_504_URLS, classify
@@ -466,6 +469,50 @@ class ReleaseIntegrations(unittest.TestCase):
         report["timeouts"] = 1
         report["timeout_map"] = {"public/research/index.html": [{"url": url, "status": {}}]}
         self.assertEqual(classify(report, 2), ([(url, None)], {url}))
+
+    def test_release_gate_defers_only_translations_of_unpublished_built_articles(self):
+        source_path = "/posts/archive/%E6%8A%80%E6%9C%AF/preview/"
+        canonical = "https://bluedog.website" + source_path
+
+        def translation(language, source=canonical):
+            return "https://translate.google.com/translate?" + urlencode({"sl": "zh-CN", "tl": language, "u": source})
+
+        def report(*links, code=404):
+            return {
+                "detailed_stats": True, "successful": 10, "errors": len(links), "timeouts": 0,
+                "error_map": {"article/index.html": [{"url": url, "status": {"code": code}} for url in links]},
+                "timeout_map": {},
+            }
+
+        english, german = translation("en"), translation("de")
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            page = root / "posts/archive/技术/preview/index.html"
+            page.parent.mkdir(parents=True)
+            page.write_text(
+                f'<link rel=canonical href="{canonical}">'
+                f'<a data-language-target=en href="{escape(english)}">English</a>'
+                f'<a data-language-target=de href="{escape(german)}">Deutsch</a>',
+                encoding="utf-8",
+            )
+            with patch("check_release_links.live_source_status", return_value=404) as live:
+                self.assertEqual(classify(report(english, german), 2, root), ([], {english, german}))
+                live.assert_called_once_with(source_path)
+                for url in (
+                    translation("fr"), translation("en", "https://other.example/"),
+                    english + "&tl=de", english + "&extra=1", "https://other.example/",
+                ):
+                    self.assertEqual(classify(report(url), 2, root), ([(url, 404)], set()))
+                self.assertEqual(classify(report(english, code=503), 2, root), ([(english, 503)], set()))
+                page.write_text(f'<link rel=canonical href="{canonical}">', encoding="utf-8")
+                self.assertEqual(classify(report(english), 2, root), ([(english, 404)], set()))
+                page.write_text(
+                    f'<link rel=canonical href="{canonical}"><a data-language-target=en href="{escape(english)}">English</a>',
+                    encoding="utf-8",
+                )
+            for status in (200, 503, None):
+                with patch("check_release_links.live_source_status", return_value=status):
+                    self.assertEqual(classify(report(english), 2, root), ([(english, 404)], set()))
 
 
 if __name__ == "__main__":
