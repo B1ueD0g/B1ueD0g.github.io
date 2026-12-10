@@ -11,17 +11,20 @@ const { chromium } = require(option('--playwright-module', 'playwright'));
 const base = option('--base-url', 'http://127.0.0.1:8767');
 const output = option('--output-dir', path.join(os.homedir(), '.codex/work/bluedog-security-promotions'));
 const expectedCves = [
-  'CVE-2026-92701', 'CVE-2026-92702', 'CVE-2026-109358', 'CVE-2026-145829', 'CVE-2026-100833',
+  'CVE-2026-92701', 'CVE-2026-92702', 'CVE-2026-109358', 'CVE-2026-100833',
   'CVE-2022-1407', 'CVE-2022-1408', 'CVE-2022-1409',
   ...Array.from({length:5}, (_, i) => `CVE-2026-${108265 + i}`),
   ...Array.from({length:13}, (_, i) => `CVE-2026-${137018 + i}`)
 ].sort();
 const newGhsas = ['GHSA-qp28-6j56-j83v', 'GHSA-j83r-456j-5qj2', 'GHSA-58mm-x75f-qv9h', 'GHSA-83wg-c3jj-cf77', 'GHSA-2w6f-8xrm-f9xw', 'GHSA-gh56-wjpj-xppq', 'GHSA-4pqf-h3v4-fq3c', 'GHSA-4456-rr46-r7v6', 'GHSA-qrvp-grrm-qpqv'];
 const ietfUpdates = [
-  ['https://datatracker.ietf.org/doc/draft-bu-agentproto-security-principal-binding/', '-08 · 2026-10-13'],
-  ['https://datatracker.ietf.org/doc/draft-intra-handshake-fail/', '-58 · 2026-10-28']
+  ['https://datatracker.ietf.org/doc/draft-bu-agentproto-security-principal-binding/', '-09 · 2026-11-17'],
+  ['https://datatracker.ietf.org/doc/draft-mih-sato-agent-accountability-composition/', '-02 · 2026-11-02'],
+  ['https://datatracker.ietf.org/doc/draft-usama-tls-fatt-extension/', '-11 · 2026-11-02'],
+  ['https://datatracker.ietf.org/doc/draft-intra-handshake-fail/', '-68 · 2026-12-07'],
+  ['https://datatracker.ietf.org/doc/draft-sardar-rats-sec-cons/', '-08 · 2026-11-02']
 ];
-const pendingStandards = ['零信任可信接口规范', '《医疗人工智能应用 数据安全与隐私保护规范》-中国电子商会', '《人工智能生成内容 合规管理指南》-中国电子商会', '大模型驱动的安全运营工具技术要求-信通院'].sort();
+const pendingStandards = ['《医疗人工智能应用 数据安全与隐私保护规范》-中国电子商会', '《人工智能生成内容 合规管理指南》-中国电子商会', '大模型驱动的安全运营工具技术要求-信通院'].sort();
 const oldUI = '.security-featured-grid, .security-featured-card, .security-directory, .security-directory-title, .security-vendor-group, .security-source-link, .security-advisory, .about-cve-link, .security-orbit-directory-link, .security-credit, .about-ietf-intro, .security-orbit-intro, [data-orbit-toggle]';
 const panelSelector = mode => `#security-orbit [data-orbit-panel="${mode}"]`;
 const pairs = items => items.map(({id,href,mode}) => [id,href,mode].join('|')).sort();
@@ -228,11 +231,19 @@ async function checkInteractions(browser, expected) {
 
 (async () => {
   const read = async name => JSON.parse(await fs.readFile(path.join(__dirname,'../docs',name),'utf8'));
-  const [ledger,inventory,cna,additions] = await Promise.all(['profile-refresh-2026-10-04.json','public-security-audit-2026-12-01.json','public-cna-records.json','public-disclosure-additions-2026-12-07.json'].map(read));
-  const records = [...inventory.records,...cna.records,...additions.research_records,...additions.historical_records,...additions.advisories];
+  const [ledger,inventory,cna,additions,rejections] = await Promise.all([
+    'profile-refresh-2026-10-04.json',
+    'public-security-audit-2026-12-01.json',
+    'public-cna-records.json',
+    'public-disclosure-additions-2026-12-07.json',
+    'public-cve-rejections-2026-12-10.json'
+  ].map(read));
+  const rejectedIds = new Set(rejections.records.filter(r => r.cve_state === 'REJECTED').map(r => r.cve_id));
+  const records = [...inventory.records,...cna.records,...additions.research_records,...additions.historical_records,...additions.advisories]
+    .filter(r => !rejectedIds.has(r.cve_id));
   assert.deepEqual(ledger.security_promotions.map(p => p.cve).sort(),Array.from({length:5},(_,i) => `CVE-2026-${108265+i}`));
-  assert.equal(records.length,47);
-  assert.equal(new Set(records.map(r => r.url)).size,47,'Duplicate evidence source');
+  assert.equal(records.length,46);
+  assert.equal(new Set(records.map(r => r.url)).size,46,'Duplicate evidence source');
   assert.deepEqual(records.filter(r => r.cve_id).map(r => r.cve_id).sort(),expectedCves);
   assert.equal(records.filter(r => !r.cve_id).length,21);
   assert.deepEqual(records.filter(r => newGhsas.includes(r.ghsa_id)).map(r => r.ghsa_id).sort(),newGhsas.slice().sort());
@@ -277,16 +288,17 @@ async function checkInteractions(browser, expected) {
           const duplicate=bad(); duplicate.items.push({...duplicate.items[0]}); assert.throws(() => validateOrbit(duplicate,expected));
           const swapped=bad(); swapped.items[0].href=swapped.items[1].href; assert.throws(() => validateOrbit(swapped,expected));
           const duplicateContrast=bad(); duplicateContrast.items.push({id:'GHSA-376m-h37w-4rvq',href:records.find(r => r.cve_id==='CVE-2026-109358').url,mode:'ghsa'}); assert.throws(() => validateOrbit(duplicateContrast,expected));
+          const rejected=bad(); rejected.items.push({id:'CVE-2026-145829',href:'https://www.cve.org/CVERecord?id=CVE-2026-145829',mode:'cve'}); assert.throws(() => validateOrbit(rejected,expected));
           const legacy=bad(); legacy.items=legacy.items.filter(x => !newGhsas.includes(x.id) && x.id!=='CVE-2026-109358'); assert.throws(() => validateOrbit(legacy,expected));
           const wrongCount=bad(); wrongCount.counts.ghsa=['20']; assert.throws(() => validateOrbit(wrongCount,expected));
         }
         assert.deepEqual(errors,[]);
-        results.push({width,theme,cves:26,ghsas:21,nativeSwitch:true,keyboardSwitch:true,noOverflow:true});
+        results.push({width,theme,cves:25,ghsas:21,nativeSwitch:true,keyboardSwitch:true,noOverflow:true});
       } finally { await page.close(); }
     }
     const interactions = await checkInteractions(browser,expected);
     await fs.writeFile(path.join(output,'results.json'),JSON.stringify({viewports:results,interactions},null,2));
-    console.log(`PASS: 47 exact disclosure links, 12 viewport/theme cases, native radio/CSS fallback, rotation/hover/focus/drag, offscreen and reduced-motion suspension, real intercepted desktop click/mobile tap; IETF/Works and inventory negative controls retained.`);
+    console.log(`PASS: 46 exact disclosure links, 12 viewport/theme cases, native radio/CSS fallback, rotation/hover/focus/drag, offscreen and reduced-motion suspension, real intercepted desktop click/mobile tap; IETF/Works and inventory negative controls retained.`);
     console.log(JSON.stringify({viewports:results,interactions}));
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode=1; });

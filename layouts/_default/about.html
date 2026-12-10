@@ -248,7 +248,7 @@
     {{- end }}
     {{- if $isResearch }}
     {{- with $aboutData.works }}
-    {{- $published := where . "type" "in" (slice "编写-书籍" "翻译-书籍" "编制-标准" "媒体-发布" "媒体-测评" "媒体-访谈" "编写-文章") -}}
+    {{- $published := where . "type" "in" (slice "编写-书籍" "翻译-书籍" "编制-标准" "研究-报告" "媒体-发布" "媒体-测评" "媒体-访谈" "编写-文章") -}}
     {{- $inProgress := where . "type" "in" (slice "编写-书籍（待出版）" "翻译-书籍（待出版）" "编制-标准（待发布）") -}}
     {{- $translatedReferences := where . "type" "in" (slice "翻译-标准" "翻译-白皮书" "翻译-报告") -}}
     {{- $defaultPanel := "published" -}}
@@ -261,7 +261,7 @@
       <h2>Standards, Books & Writing · 标准与作品</h2>
       <div class="about-work-tabs" role="tablist" aria-label="Works tabs">
         {{- if gt (len $published) 0 }}
-        <button class="about-work-tab{{ if eq $defaultPanel "published" }} is-active{{ end }}" type="button" role="tab" data-target="published" aria-label="已发布（标准 / 书籍 / 文章）" title="已发布（标准 / 书籍 / 文章）" aria-selected="{{ if eq $defaultPanel "published" }}true{{ else }}false{{ end }}" aria-controls="about-work-panel-published" tabindex="{{ if eq $defaultPanel "published" }}0{{ else }}-1{{ end }}">
+        <button class="about-work-tab{{ if eq $defaultPanel "published" }} is-active{{ end }}" type="button" role="tab" data-target="published" aria-label="已发布（标准 / 书籍 / 报告 / 文章）" title="已发布（标准 / 书籍 / 报告 / 文章）" aria-selected="{{ if eq $defaultPanel "published" }}true{{ else }}false{{ end }}" aria-controls="about-work-panel-published" tabindex="{{ if eq $defaultPanel "published" }}0{{ else }}-1{{ end }}">
           <span class="about-work-tab-label">已发布</span>
           <span class="about-work-tab-count">{{ printf "%02d" (len $published) }}</span>
         </button>
@@ -282,10 +282,11 @@
       <div class="about-work-panels">
         {{- if gt (len $published) 0 }}
         <section class="about-work-panel{{ if eq $defaultPanel "published" }} is-active{{ end }}" id="about-work-panel-published" role="tabpanel" data-panel="published" aria-label="已发布成果物"{{ if ne $defaultPanel "published" }} hidden{{ end }}>
-          {{- range $group := slice (dict "title" "Standards · 团体标准" "types" (slice "编制-标准")) (dict "title" "Books · 书籍" "types" (slice "编写-书籍" "翻译-书籍")) (dict "title" "Writing & Media · 文章、访谈与测评" "types" (slice "编写-文章" "媒体-发布" "媒体-测评" "媒体-访谈")) }}
+          {{- range $group := slice (dict "title" "Standards · 团体标准" "types" (slice "编制-标准")) (dict "title" "Books · 书籍" "types" (slice "编写-书籍" "翻译-书籍")) (dict "title" "Research Reports · 研究报告" "types" (slice "研究-报告")) (dict "title" "Writing & Media · 文章、访谈与测评" "types" (slice "编写-文章" "媒体-发布" "媒体-测评" "媒体-访谈")) }}
+          {{- with where $published "type" "in" $group.types }}
           <h3>{{ $group.title }}</h3>
           <ul class="about-work-list">
-            {{- range $index, $item := where $published "type" "in" $group.types }}
+            {{- range . }}
             {{- $typeClass := "about-work-type-translation" -}}
             {{- if in (slice "编写-书籍" "翻译-书籍" "编写-书籍（待出版）" "翻译-书籍（待出版）") .type -}}
             {{- $typeClass = "about-work-type-book" -}}
@@ -311,6 +312,7 @@
             </li>
             {{- end }}
           </ul>
+          {{- end }}
           {{- end }}
         </section>
         {{- end }}

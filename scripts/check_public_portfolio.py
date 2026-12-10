@@ -17,6 +17,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 AUDIT = ROOT / "docs/public-security-audit-2026-12-01.json"
 CNA_AUDIT = ROOT / "docs/public-cna-records.json"
+CNA_REJECTIONS = ROOT / "docs/public-cve-rejections-2026-12-10.json"
 DISCLOSURE_ADDITIONS = ROOT / "docs/public-disclosure-additions-2026-12-07.json"
 PREVIOUS_AUDIT = ROOT / "docs/public-security-audit-2026-11-01.json"
 LEGACY_AUDIT = ROOT / "docs/public-security-audit-2026-10-17.json"
@@ -24,12 +25,12 @@ REFRESH = ROOT / "docs/portfolio-refresh-2026-10-17.json"
 NEW_CVES = {f"CVE-2026-{number}" for number in range(137018, 137031)}
 HISTORICAL_CVES = {f"CVE-2022-{number}" for number in range(1407, 1410)}
 EXPECTED_CVES = {
-    "CVE-2026-92701", "CVE-2026-92702", "CVE-2026-109358", "CVE-2026-145829", "CVE-2026-100833",
+    "CVE-2026-92701", "CVE-2026-92702", "CVE-2026-109358", "CVE-2026-100833",
     *(f"CVE-2026-{108265 + offset}" for offset in range(5)),
     *NEW_CVES,
     *HISTORICAL_CVES,
 }
-INVENTORY_COUNTS_ERROR = "Wrong current inventory counts: expected 47 public, 26 CVE, 21 GHSA-only"
+INVENTORY_COUNTS_ERROR = "Wrong current inventory counts: expected 46 public, 25 CVE, 21 GHSA-only"
 ADDITIONAL_GHSA_ROLES = {
     "GHSA-p7cc-p7c9-j9xc": "finder",
     "GHSA-9hmw-wr3m-ggcf": "reporter",
@@ -40,7 +41,6 @@ ADDITIONAL_ATTRIBUTIONS = {
     "GHSA-9hmw-wr3m-ggcf": "卜宋博 · 报告者",
     "GHSA-ccph-wgxr-g5v2": "卜宋博 · 报告者",
     "CVE-2026-100833": "卜宋博 · 独立发现（研究草案）",
-    "CVE-2026-145829": "卜宋博 · 共同发现",
     **dict.fromkeys(HISTORICAL_CVES, "卜宋博 · 历史署名 Gabriel3476"),
 }
 NEW_GHSAS = {
@@ -49,15 +49,27 @@ NEW_GHSAS = {
     "GHSA-4pqf-h3v4-fq3c", "GHSA-4456-rr46-r7v6", "GHSA-qrvp-grrm-qpqv",
 }
 IETF_UPDATES = {
-    "https://datatracker.ietf.org/doc/draft-bu-agentproto-security-principal-binding/": "-08 · 2026-10-13",
-    "https://datatracker.ietf.org/doc/draft-intra-handshake-fail/": "-58 · 2026-10-28",
+    "https://datatracker.ietf.org/doc/draft-bu-agentproto-security-principal-binding/": "-09 · 2026-11-17",
+    "https://datatracker.ietf.org/doc/draft-mih-sato-agent-accountability-composition/": "-02 · 2026-11-02",
+    "https://datatracker.ietf.org/doc/draft-usama-tls-fatt-extension/": "-11 · 2026-11-02",
+    "https://datatracker.ietf.org/doc/draft-intra-handshake-fail/": "-68 · 2026-12-07",
+    "https://datatracker.ietf.org/doc/draft-sardar-rats-sec-cons/": "-08 · 2026-11-02",
 }
+EARLY_ATTESTATION_DRAFT = "https://datatracker.ietf.org/doc/draft-intra-handshake-fail/"
+EARLY_ATTESTATION_TITLE = "Early Attestation Ecosystem Considered Very Harmful"
 PENDING_STANDARDS = {
-    "零信任可信接口规范",
     "《医疗人工智能应用 数据安全与隐私保护规范》-中国电子商会",
     "《人工智能生成内容 合规管理指南》-中国电子商会",
     "大模型驱动的安全运营工具技术要求-信通院",
 }
+PUBLISHED_WORK_LINKS = {
+    "CSA GCR C001—2025《零信任应用安全实施规范》": "https://www.c-csa.cn/u_file/photo/20250522/117ee48e70.pdf",
+    "CSA GCR C002—2025《零信任可信接口规范》": "https://c-csa.cn/u_file/photo/20250522/8d510e89b1.pdf",
+    "《弹性云和网络架构中的零信任（基础篇）》": "https://item.jd.com/10240692534743.html",
+    "《SASE 神兽方阵报告（2024）》": "https://www.c-csa.cn/u_file/photo/20241126/3015fab9cf.pdf",
+    "《2024年十大数字技术与其安全挑战》": "https://c-csa.cn/u_file/photo/20240206/10bec90189.pdf",
+}
+TRANSLATED_REPORT = "https://c-csa.cn/u_file/photo/20241206/73ab8cafea.pdf"
 
 
 class PortfolioHTML(HTMLParser):
@@ -76,9 +88,11 @@ class PortfolioHTML(HTMLParser):
         self.orbit_counts = {"cve": [], "ghsa": []}
         self._elements = []
         self.work_links = []
+        self.translated_work_links = []
         self.security_text = []
         self.work_text = []
         self.pending_work_text = []
+        self.papers_text = []
         self.ietf_entries = []
         self._ietf_link = None
         self._ietf_text = []
@@ -127,6 +141,8 @@ class PortfolioHTML(HTMLParser):
                 self.security_links.append(href)
             if "about-work-panel-published" in self.sections:
                 self.work_links.append(href)
+            if "about-work-panel-translated" in self.sections:
+                self.translated_work_links.append(href)
             if "about-ietf" in self.sections and "about-ietf-item" in attrs.get("class", "").split():
                 self._ietf_link = href
                 self._ietf_text = []
@@ -153,6 +169,8 @@ class PortfolioHTML(HTMLParser):
             self.work_text.append(value)
         if "about-work-panel-inprogress" in self.sections:
             self.pending_work_text.append(value)
+        if "research-papers" in self.sections:
+            self.papers_text.append(value)
         if self._ietf_link:
             self._ietf_text.append(value)
 
@@ -164,9 +182,26 @@ def validate(data, audit, refresh):
     additional_advisories = audit.get("additional_advisories", [])
     research_records = audit.get("research_records", [])
     historical_records = audit.get("historical_records", [])
+    cna_by_id = {r["cve_id"]: r for r in cna_records}
+    rejected_ids = set()
+    for rejection in audit.get("cna_rejections", []):
+        cve_id = rejection.get("cve_id")
+        original = cna_by_id.get(cve_id)
+        if (
+            not original
+            or rejection.get("cve_state") != "REJECTED"
+            or not rejection.get("rejected_at")
+            or rejection["rejected_at"] <= original["published_at"]
+            or rejection.get("assigner") != original.get("assigner")
+            or rejection.get("cve_source") != original.get("cve_source")
+        ):
+            errors.append("CVE rejection lacks matching official CNA evidence")
+        else:
+            rejected_ids.add(cve_id)
     records = [*advisories, *cna_records, *additional_advisories, *research_records, *historical_records]
+    records = [record for record in records if record.get("cve_id") not in rejected_ids]
     items = data["security"]["items"]
-    if len(advisories) != 39 or len(records) != 47 or sum(bool(r.get("cve_id")) for r in records) != 26 or sum(not r.get("cve_id") for r in records) != 21:
+    if len(advisories) != 39 or len(records) != 46 or sum(bool(r.get("cve_id")) for r in records) != 25 or sum(not r.get("cve_id") for r in records) != 21:
         errors.append(INVENTORY_COUNTS_ERROR)
     if {r["cve_id"] for r in records if r.get("cve_id")} != EXPECTED_CVES:
         errors.append("Wrong current CVE identifier set")
@@ -284,7 +319,7 @@ def validate(data, audit, refresh):
     if len(data["ietf"]["items"]) != 5 or len(ietf) != 5 or any(not x.get("status", "").startswith("Active individual I-D") for x in ietf.values()):
         errors.append("Individual Internet-Drafts must not be promoted to formal standards")
     pending = [w["title"] for w in data["works"] if w["type"] == "编制-标准（待发布）"]
-    if len(pending) != 4 or set(pending) != PENDING_STANDARDS:
+    if Counter(pending) != Counter(PENDING_STANDARDS):
         errors.append("Pending group-standard classification changed without release evidence")
     media = refresh["media"]
     matches = [w for w in data["works"] if w.get("url") == media["url"]]
@@ -304,7 +339,7 @@ def validate_html(data, refresh, html):
     expected = [(x["title"].split(" · ")[0], x.get("cve_url") or x["url"], "cve" if x.get("cve_url") else "ghsa") for x in public]
     actual = [(x["attrs"]["data-disclosure-id"], x["attrs"].get("href"), x["panel"]) for x in page.orbit_items]
     assert Counter(actual) == Counter(expected), "Disclosure identifiers, panel assignment or official URLs missing, duplicated or swapped"
-    assert Counter(page.security_links) == Counter(url for _, url, _ in expected), "Security section must contain only the 47 disclosure links"
+    assert Counter(page.security_links) == Counter(url for _, url, _ in expected), "Security section must contain only the current disclosure links"
     assert not page.obsolete_security_ui, "Removed featured cards, directory, intro or pause control must not be rendered"
     assert not page.security_credits, "Duplicate per-card credit elements must not be rendered"
     assert not {x["attribution_url"] for x in public if x.get("attribution_url")} & set(page.security_links), "Per-card credit href must not be rendered"
@@ -337,9 +372,19 @@ def validate_html(data, refresh, html):
         matches = [text for href, text in page.ietf_entries if href == url]
         assert len(matches) == 1 and version in matches[0], "Rendered IETF revision is missing or assigned to the wrong draft"
         assert "Active individual I-D" in matches[0], "Draft publication status was overstated"
+    assert any(href == EARLY_ATTESTATION_DRAFT and EARLY_ATTESTATION_TITLE in text for href, text in page.ietf_entries), "Renamed Early Attestation draft title is missing"
+    work_text = "".join(page.work_text)
+    pending_text = "".join(page.pending_work_text)
     for title in PENDING_STANDARDS:
-        assert title in "".join(page.pending_work_text), "Pending standard omitted from the in-progress panel"
-        assert title not in "".join(page.work_text), "Pending standard leaked into the published panel"
+        assert title in pending_text, "Pending standard omitted from the in-progress panel"
+        assert title not in work_text, "Pending standard leaked into the published panel"
+    for title, url in PUBLISHED_WORK_LINKS.items():
+        assert title in work_text and page.work_links.count(url) == 2, f"Published title or source link missing: {title}"
+        assert title not in pending_text, f"Published work also appears in the in-progress panel: {title}"
+    assert page.translated_work_links.count(TRANSLATED_REPORT) == 2, "CSA translated report is missing"
+    papers_text = "".join(page.papers_text)
+    assert "HiddenMarbles:" in papers_text and "v0.1 · 2026-12-02" in papers_text, "HiddenMarbles preprint or version is missing"
+    assert "v2 更新于 2026-10-12" in papers_text, "EarlyAttestationBleed version update is missing"
 
 
 def check_real_visibility_fixture(data, refresh):
@@ -374,6 +419,7 @@ def main():
     data = yaml.safe_load((ROOT / "data/about.yaml").read_text())
     audit = json.loads(AUDIT.read_text())
     audit["cna_records"] = json.loads(CNA_AUDIT.read_text())["records"]
+    audit["cna_rejections"] = json.loads(CNA_REJECTIONS.read_text())["records"]
     additions = json.loads(DISCLOSURE_ADDITIONS.read_text())
     audit["additional_advisories"] = additions["advisories"]
     audit["research_records"] = additions["research_records"]
@@ -400,6 +446,10 @@ def main():
     bad = deepcopy(audit)
     bad["cna_records"][0]["cve_state"] = "RESERVED"
     assert "CNA record lacks official publication evidence" in validate(data, bad, refresh)
+    negative_count += 1
+    bad = deepcopy(audit)
+    bad["cna_rejections"][0]["cve_state"] = "PUBLISHED"
+    assert "CVE rejection lacks matching official CNA evidence" in validate(data, bad, refresh)
     negative_count += 1
     bad = deepcopy(audit)
     bad["additional_advisories"][1]["credit"]["type"] = "finder"
@@ -472,7 +522,7 @@ def main():
         else:
             raise AssertionError("Rendered credit negative control was accepted")
     check_real_visibility_fixture(data, refresh)
-    print(f"PASS: 47 exact disclosure links (26 CVE, 21 GHSA-only); native mode radios and matching counts; removed directory and credits absent while ledger attribution stays verified; current IETF revisions and pending standards; canonical interview; {negative_count} rejected negative controls; real Hugo closed/draft/withdrawn visibility fixture.")
+    print(f"PASS: 46 exact disclosure links (25 CVE, 21 GHSA-only); native mode radios and matching counts; removed directory and credits absent while ledger attribution stays verified; current IETF revisions, preprints and Works; canonical interview; {negative_count} rejected negative controls; real Hugo closed/draft/withdrawn visibility fixture.")
 
 
 if __name__ == "__main__":
