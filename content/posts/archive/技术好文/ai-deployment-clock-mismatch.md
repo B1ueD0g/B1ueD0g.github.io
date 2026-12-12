@@ -31,8 +31,6 @@ cover:
   hiddenInSingle: true
 ---
 
-{{< figure src="/images/ai-deployment-clock-mismatch/cover.jpg" width="2115" height="900" alt="前沿观察｜AI 落地的时钟错配" >}}
-
 2026 年 12 月 11 日，OpenAI 在 API 中推出 GPT-6.3 Astra。按照其[模型发布记录](https://help.openai.com/en/articles/9624314-model-release-notes)，距离 11 月 17 日推出 GPT-6.2 Astra 仅过去了 24 天。
 
 对于个人用户而言，体验新一代大模型的能力，可能只需要在对话框中切换一下模型。对于一家已经完成大模型私有化部署，并将其与内部知识库、统一身份认证平台及业务系统深度集成的企业而言，一次底层模型的升级，却可能涉及推理环境、应用架构以及业务流程的重新适配。
