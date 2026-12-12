@@ -1,39 +1,246 @@
-/* A small, event-driven 404 game. All artwork is native editable SVG. */
-.main:has(.dog-not-found){width:min(920px,calc(100% - 48px))!important;max-width:none!important;padding:28px 0 35px!important;margin-inline:auto!important}
-.dog-not-found{--dog-ink:#233c49;--dog-muted:#69766f;--dog-line:#cbd3c9;--dog-paper:#f7f7ef;--dog-sky:#e7eff0;--dog-island:#f7efd8;--dog-side:#d6cbaa;--dog-tile:#c9d7bd;--dog-bush:#789783;--dog-bush-line:#557965;color:var(--dog-ink);font-family:var(--bd-font-ui,Manrope,sans-serif)}
-html[data-theme=dark] .dog-not-found{--dog-ink:#e5eee8;--dog-muted:#b3c1ba;--dog-line:#405b60;--dog-paper:#14282f;--dog-sky:#1a3744;--dog-island:#2e5157;--dog-side:#213c46;--dog-tile:#708d80;--dog-bush:#4d7166;--dog-bush-line:#a9c3ad}
-@media(prefers-color-scheme:dark){html[data-theme=auto] .dog-not-found{--dog-ink:#e5eee8;--dog-muted:#b3c1ba;--dog-line:#405b60;--dog-paper:#14282f;--dog-sky:#1a3744;--dog-island:#2e5157;--dog-side:#213c46;--dog-tile:#708d80;--dog-bush:#4d7166;--dog-bush-line:#a9c3ad}}
-.dog-not-found *{box-sizing:border-box}.dog-not-found [hidden]{display:none!important}.dog-not-found a,.dog-not-found button,.dog-not-found input{font-family:inherit}
-.dog-not-found :is(a,button,input,[tabindex]):focus-visible{outline:3px solid #b77844;outline-offset:4px}
-.dog-intro{text-align:center}.dog-kicker{display:inline-flex;align-items:center;gap:10px;font-size:11px;font-weight:650;letter-spacing:.1em;color:var(--dog-muted);margin:0 0 12px}
-.dog-intro h1{font-family:var(--bd-font-ui,Manrope,sans-serif)!important;font-size:clamp(25px,3vw,35px)!important;font-weight:650!important;line-height:1.4!important;letter-spacing:-.045em;margin:0 0 11px!important}
-.dog-intro>p:last-child{font-size:13px;line-height:1.8;color:var(--dog-muted);margin:0 auto;max-width:38em}
-.dog-game-card{max-width:680px;margin:23px auto 0;border:1px solid var(--dog-line);background:var(--dog-paper);border-radius:18px;padding:0 16px 16px;box-shadow:0 10px 35px #17394309;overflow:hidden}
-.dog-game-heading{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:16px 5px 7px;font-size:11px;font-weight:550;color:var(--dog-muted)}
-.dog-game-heading strong{font-weight:650;color:var(--dog-ink)}
-.dog-modes{display:flex;gap:7px;max-width:600px;margin:0 auto 10px}.dog-modes button{flex:1;min-height:44px;padding:7px 14px;border:1px solid var(--dog-line);border-radius:9px;background:transparent;color:var(--dog-ink);font-size:12px;font-weight:550;cursor:pointer;touch-action:manipulation}.dog-modes button[aria-pressed=true]{background:#315c71;color:#fff8e9;border-color:#315c71}.dog-modes button:hover{border-color:#6f8b91}
-.dog-score{display:flex;align-items:center;gap:10px;flex:none;font-size:11px;font-variant-numeric:tabular-nums}.dog-score-stars{display:flex;gap:3px}.dog-score-stars svg{width:16px;height:16px;fill:transparent;stroke:#b4a36b;stroke-width:1.2}.dog-score-stars svg.is-found{fill:#e8ba58;stroke:#a47a32}
-.dog-board{display:block;max-width:600px;margin:0 auto;border-radius:15px;background:var(--dog-sky);overflow:hidden;line-height:0;touch-action:manipulation}
-.dog-scene{display:block;width:100%;height:auto;aspect-ratio:640/400}
-.dog-clouds{fill:var(--dog-paper);opacity:.75}.dog-island-shadow{fill:var(--dog-side)}.dog-island{fill:var(--dog-island)}.dog-path-tile{fill:var(--dog-tile);stroke:#48684712;stroke-width:1}.dog-obstacle ellipse{fill:#274c3d18}.dog-obstacle>path{fill:var(--dog-bush)}.dog-obstacle .dog-leaf-line{fill:none;stroke:var(--dog-bush-line);stroke-width:2;stroke-linecap:round}
-.dog-mailbox>path:first-child{fill:none;stroke:#647b78;stroke-width:5;stroke-linecap:round}.dog-mailbox-box{fill:#789baf;stroke:#40667a;stroke-width:1.5}.dog-mailbox-front{fill:#466c81;stroke:#345a6f;stroke-width:1.5}.dog-mailbox-slot{fill:none;stroke:#f2dec1;stroke-width:2;stroke-linecap:round}
-.dog-fragment ellipse{fill:#836a2a23}.dog-fragment path{fill:#ecc268;stroke:#a98235;stroke-width:1.5;stroke-linejoin:round}
-.dog-bone-shadow{fill:#836a2a23}.dog-bone-shape{fill:#fff1d5;stroke:#b78548;stroke-width:2;stroke-linejoin:round}
-.dog-portal{color:#8f75b9}.dog-portal>ellipse:first-child{fill:#b49bdb;fill-opacity:.25;stroke:currentColor;stroke-width:2}.dog-portal>ellipse+ellipse{fill:#9b81c2;stroke:currentColor;stroke-width:1.3}.dog-portal-label{fill:#fff9f0;font-family:var(--bd-font-ui,Manrope,sans-serif);font-size:16px;font-weight:700;stroke:none}
-html[data-theme=dark] .dog-portal{color:#cab4e9}@media(prefers-color-scheme:dark){html[data-theme=auto] .dog-portal{color:#cab4e9}}
-.dog-mailbox.is-ready .dog-mailbox-box,.dog-mailbox.is-ready .dog-mailbox-front{stroke:#edbd6c;stroke-width:2.5}.dog-mailbox.is-ready .dog-mailbox-slot{stroke:#ffe7b6}
-.dog-legend{display:flex;justify-content:center;flex-wrap:wrap;gap:8px 17px;padding:11px 2px 9px;font-size:11px;line-height:1.7;color:var(--dog-muted)}.dog-legend>span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}.dog-legend-star{color:#b48b35;font-size:15px;line-height:1}.dog-legend-bone{display:inline-flex;align-items:center}.dog-legend-bone svg{display:block;width:18px;height:14px}.dog-legend-portal{color:#8f75b9;font-size:17px;line-height:1}
-.dog-game-stats{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:5px 14px;max-width:500px;margin:0 auto;padding:8px 0;border-block:1px solid var(--dog-line);font-size:11px;line-height:1.8;color:var(--dog-muted);font-variant-numeric:tabular-nums}.dog-game-stats strong{font-weight:650;color:var(--dog-ink);margin-left:5px}#dog-budget{color:var(--dog-ink);font-weight:550}
-.dog-ground-shadow{fill:#244c532c}.dog-tail,.dog-body,.dog-head,.dog-feet{fill:#274c63;stroke:#e3e8d6;stroke-width:1.7;stroke-linejoin:round}.dog-ear{fill:#173a4f;stroke:#e3e8d6;stroke-width:1.5;stroke-linejoin:round}.dog-muzzle{fill:#fff2d9;stroke:#6a6553;stroke-width:1.2}.dog-eye{fill:#fff3db}.dog-pupil,.dog-nose{fill:#183544}.dog-smile{fill:none;stroke:#44534c;stroke-width:1.5;stroke-linecap:round}.dog-cheek{fill:#dfa28a;opacity:.6}.dog-scarf{fill:#d88d4b;stroke:#a86e39;stroke-width:1.2;stroke-linejoin:round}.dog-little-plants{fill:var(--dog-bush);stroke:var(--dog-bush-line);stroke-width:1}.dog-little-plants circle{fill:#d99a64;stroke:none}#dog-burst{fill:none;stroke:#edbb57;stroke-width:3;stroke-linecap:round;transform-box:fill-box;transform-origin:center}
-.dog-controls{display:flex;justify-content:space-between;align-items:center;max-width:500px;margin:12px auto 0;gap:20px}.dog-start-wrap{min-width:0}.dog-action-row{display:flex;flex-wrap:wrap;align-items:center;gap:7px}.dog-action-row>button,#dog-next{display:inline-flex;align-items:center;justify-content:center;gap:14px;min-height:44px;padding:0 14px;border:1px solid #315c71;border-radius:8px;background:#315c71;color:#fff8e9;font-size:12px;font-weight:600;cursor:pointer;touch-action:manipulation}.dog-action-row>button:hover,#dog-next:hover{background:#23495d}.dog-action-row>#dog-shuffle{background:transparent;color:var(--dog-ink);border-color:var(--dog-line);font-weight:500}.dog-action-row>#dog-shuffle:hover{border-color:#6f8b91}.dog-start-wrap p{font-size:11px;line-height:1.8;color:var(--dog-muted);margin:9px 0 0;max-width:17em}
-.dog-direction-pad{display:grid;grid-template-areas:". up ." "left down right";grid-template-columns:repeat(3,44px);grid-template-rows:repeat(2,44px);gap:4px;flex:none}.dog-direction-pad button{width:44px;height:44px;border:1px solid var(--dog-line);border-radius:9px;background:var(--dog-paper);color:var(--dog-ink);font-size:20px;cursor:pointer;touch-action:manipulation;box-shadow:0 2px 0 var(--dog-line)}.dog-direction-pad button:active{transform:translateY(2px);box-shadow:none}.dog-direction-pad button:disabled{opacity:.4;cursor:default}.dog-up{grid-area:up}.dog-left{grid-area:left}.dog-down{grid-area:down}.dog-right{grid-area:right}
-.dog-status{min-height:22px;margin:10px 5px 0;text-align:center;font-size:11px;line-height:1.8;color:var(--dog-muted)}
-.dog-result{margin:13px auto 0;padding:16px 12px 7px;max-width:580px;border-top:1px solid var(--dog-line);text-align:center}.dog-result h2{font-size:13px;font-weight:600;line-height:1.6;margin:0 0 8px}.dog-result a{display:block;color:var(--dog-ink);font-size:14px;font-weight:550;line-height:1.9;text-decoration:underline;text-underline-offset:4px;overflow-wrap:anywhere}
-#dog-next{margin-top:13px}
-.dog-exits{display:flex;justify-content:center;align-items:center;gap:24px;flex-wrap:wrap;margin:16px auto 0;font-size:11px;color:var(--dog-muted)}.dog-exits a{display:inline-flex;align-items:center;min-height:44px;box-shadow:none!important}.dog-exits a:hover{color:var(--dog-ink)}
-.dog-search{display:flex;max-width:430px;margin:0 auto;border-bottom:1px solid var(--dog-line);font-size:12px}.dog-search input{flex:1;min-width:0;height:46px;border:0;background:transparent;color:var(--dog-ink);padding:8px 2px;font-size:12px}.dog-search input::placeholder{color:var(--dog-muted)}.dog-search button{min-width:70px;min-height:44px;border:0;background:transparent;color:var(--dog-ink);font-size:12px;cursor:pointer}
-.dog-fallback{max-width:600px;margin:22px auto 0;font-size:12px;line-height:1.9;color:var(--dog-muted)}.dog-fallback ul{list-style:none;padding:0}.dog-fallback li{padding:10px 0;border-top:1px solid var(--dog-line)}.dog-fallback a{color:var(--dog-ink)}
-.dog-sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-@media(max-width:680px){.main:has(.dog-not-found){width:calc(100% - 32px)!important;padding:22px 0 26px!important}.dog-kicker{font-size:10px;margin-bottom:10px}.dog-intro h1{font-size:24px!important;letter-spacing:-.055em}.dog-intro>p:last-child{font-size:12px;max-width:27em;line-height:1.9}.dog-game-card{margin-top:18px;padding:0 10px 12px;border-radius:14px}.dog-game-heading{padding:13px 2px 10px;font-size:11px;gap:7px}.dog-score{gap:5px;font-size:11px}.dog-score-stars{gap:1px}.dog-score-stars svg{width:14px;height:14px}.dog-modes{gap:6px;margin-bottom:9px}.dog-modes button{font-size:11px;padding-inline:10px}.dog-board{border-radius:10px}.dog-legend{gap:5px 10px;padding:10px 0 8px;font-size:11px}.dog-game-stats{font-size:11px;gap:3px 7px;padding-block:7px}.dog-controls{gap:10px;margin-top:13px}.dog-start-wrap{min-width:0}.dog-action-row{gap:6px}.dog-action-row>button{padding:0 10px;gap:9px;font-size:11px}.dog-start-wrap p{font-size:11px;line-height:1.8;margin-top:8px}.dog-status{font-size:11px;min-height:40px;margin-top:12px}.dog-exits{gap:16px;margin-top:9px;font-size:11px}.dog-result{padding:12px 2px 4px}.dog-result h2{font-size:12px}.dog-result a{font-size:12px}.dog-search{margin-top:0}.dog-fallback{font-size:12px}}
-@media(prefers-reduced-motion:reduce){.dog-not-found *,.dog-not-found *::before,.dog-not-found *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
-@supports(text-wrap:balance){.dog-intro h1,.dog-result a{text-wrap:balance}}
+/* Page-local stationery and game. Keep all map geometry in SVG coordinates. */
+.main:has(.dog-not-found) {
+  display: grid;
+  align-content: center;
+  padding-block: clamp(24px, 4vh, 52px);
+}
+.dog-not-found {
+  --water: #b8e5ef; --deep: #88ccde; --foam: #fffefa;
+  --sand: #ffedc5; --edge: #fff6dc; --bank: #efbe79; --shore: #d5a46a;
+  --grain: #ebc489; --reed: #6f9c57;
+  --tile: #d4e7b9; --tile-line: #b1cc91; --tile-lip: #a4bf86; --glint: #edf4c8;
+  display: grid;
+  grid-template-columns: minmax(0, .66fr) minmax(0, 1fr);
+  gap: clamp(40px, 6.2vw, 96px);
+  align-items: center;
+  color: var(--ink);
+  font: 500 14px/1.65 var(--ui);
+}
+html[data-theme="dark"] .dog-not-found {
+  --water: #1b415f; --deep: #142e51; --foam: #89b6cc;
+  --sand: #526477; --edge: #82919b; --bank: #32405b; --shore: #263856;
+  --grain: #3e5064; --reed: #8ab582;
+  --tile: #466f70; --tile-line: #698d85; --tile-lip: #2a4d57; --glint: #799893;
+}
+.dog-not-found [hidden] { display: none !important; }
+.dog-not-found :is(button,input,a) { font: inherit; }
+.dog-not-found button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  gap: 6px;
+  cursor: pointer;
+  touch-action: manipulation;
+  color: var(--ink);
+}
+.dog-not-found button:disabled { color: var(--quiet); opacity: .58; cursor: default; }
+.dog-not-found :is(a,button,input,[tabindex]):focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+.dog-postmark { display: flex; align-items: center; color: var(--blue); margin: 13px 0 24px -4px; }
+.dog-postmark span { font: italic 400 clamp(104px, 10.2vw, 150px)/1 var(--display); letter-spacing: -.075em; }
+.dog-postmark i { color: var(--signal); }
+.dog-postmark svg { width: 32%; margin: 0 0 1.8em -.3em; }
+.dog-intro h1 { font: 700 clamp(2rem, 2.9vw, 2.7rem)/1.35 var(--prose); letter-spacing: -.045em; }
+.dog-description { color: var(--quiet); font: 400 clamp(15px, 1.15vw, 17px)/1.9 var(--ui); margin: 14px 0 26px; }
+.dog-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 50px;
+  padding: 0 4px 0 15px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface);
+}
+.dog-search:focus-within { border-color: var(--blue); box-shadow: 0 0 0 3px var(--wash); }
+.dog-search svg, .dog-action-row svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.dog-search svg, .dog-search input::placeholder { color: var(--quiet); }
+.dog-search input { flex: 1; min-width: 0; height: 44px; background: transparent; color: var(--ink); font-weight: 450; }
+.dog-not-found .dog-search input:focus-visible { outline: none; }
+.dog-search button { font-size: 23px; color: var(--blue); }
+.dog-exits { display: flex; flex-wrap: wrap; gap: 2px clamp(14px,2vw,30px); margin-top: 9px; font-weight: 650; }
+.dog-exits a { display: inline-flex; align-items: center; min-height: 44px; color: var(--blue); }
+.dog-exits a:hover, .dog-result a:hover, .dog-fallback a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.dog-fallback { margin-top: 20px; color: var(--quiet); }
+.dog-fallback ul { list-style: none; padding: 0; }
+.dog-fallback li { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.dog-fallback a { color: var(--ink); }
+.dog-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Map, collection and controls */
+.dog-game-card { min-width: 0; }
+.dog-game-heading, .dog-game-heading h2, .dog-modes, .dog-game-stats, .dog-score, .dog-score-stars,
+.dog-controls, .dog-action-row, .dog-legend, .dog-legend > span, .dog-result { display: flex; align-items: center; }
+.dog-game-heading { gap: 12px; margin-bottom: 12px; }
+.dog-game-heading h2 { gap: 9px; font: 700 clamp(21px,1.75vw,26px)/1.35 var(--prose); letter-spacing: -.03em; }
+.dog-game-heading h2 svg { width: 32px; color: var(--blue); }
+.dog-level { color: var(--quiet); font-size: 13px; border-left: 1px solid var(--line); padding-left: 12px; }
+.dog-modes { margin-left: auto; gap: 22px; }
+.dog-modes button { color: var(--quiet); font-weight: 600; border-bottom: 2px solid transparent; }
+.dog-modes button[aria-pressed="true"] { color: var(--blue); border-color: currentColor; }
+.dog-board { border-radius: 16px; background: var(--water); line-height: 0; overflow: hidden; position: relative; isolation: isolate; }
+.dog-scene { width: 100%; aspect-ratio: 8/5; height: auto; display: block; user-select: none; }
+.dog-not-found.is-playable .dog-board:is([data-phase="ready"], [data-phase="playing"]) { cursor: pointer; touch-action: manipulation; }
+.dog-portal-label { text-anchor: middle; fill: #fff; font: 800 17px var(--ui); }
+#dog-burst, #dog-tail { transform-box: fill-box; transform-origin: center; }
+#dog-tail { transform-origin: right bottom; }
+#dog-mailbox.is-ready { filter: drop-shadow(0 0 4px #ffbc21) drop-shadow(0 0 2px #fff); }
+.dog-game-stats {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  padding: 13px 1px;
+  color: var(--quiet);
+  font-variant-numeric: tabular-nums;
+  border-bottom: 1px solid var(--line);
+}
+.dog-game-stats strong { margin-left: 4px; color: var(--ink); font-weight: 700; }
+.dog-score { gap: 6px; }
+.dog-score-stars { gap: 3px; }
+.dog-score-stars svg { width: 19px; height: 19px; fill: var(--surface); stroke: var(--quiet); stroke-width: 1.5; stroke-linejoin: round; }
+.dog-score-stars svg.is-found { fill: #ffd84d; stroke: #c47812; position: relative; z-index: 1; }
+#dog-budget { margin-right: auto; }
+.dog-board[data-mode="challenge"] + .dog-game-stats #dog-budget { color: var(--blue); font-weight: 700; }
+.dog-status { padding: 12px 0; min-height: 48px; text-wrap: pretty; font-weight: 550; }
+.dog-controls { gap: 15px; justify-content: space-between; }
+.dog-start-wrap { min-width: 0; }
+.dog-action-row { flex-wrap: wrap; gap: 8px; }
+.dog-action-row button, #dog-next, .dog-direction-pad button {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0 clamp(10px,1vw,16px);
+  font-weight: 600;
+  background: var(--surface);
+  white-space: nowrap;
+}
+#dog-start, #dog-next { border-color: var(--blue); color: var(--paper); background: var(--blue); }
+.dog-action-row :enabled:hover, .dog-direction-pad button:enabled:hover { background: var(--wash); color: var(--blue); border-color: var(--blue); }
+#dog-start:hover, #dog-next:hover { filter: brightness(1.09); }
+.dog-modes button:hover { color: var(--blue); }
+.dog-help, .dog-legend { color: var(--quiet); font-size: 13px; }
+.dog-help { margin-top: 11px; }
+.dog-direction-pad {
+  display: grid;
+  grid-template-areas: ". up ." "left down right";
+  grid-template-columns: repeat(3,44px);
+  grid-template-rows: repeat(2,44px);
+  gap: 5px;
+}
+.dog-direction-pad button { padding: 0; font: 400 21px var(--ui); box-shadow: 0 2px 0 var(--line); }
+.dog-up { grid-area: up; }
+.dog-left { grid-area: left; }
+.dog-down { grid-area: down; }
+.dog-right { grid-area: right; }
+.dog-legend { gap: 22px; margin-top: 17px; padding-top: 14px; border-top: 1px solid var(--line); }
+.dog-legend > span { gap: 6px; white-space: nowrap; }
+.dog-legend svg { width: 21px; height: 21px; }
+.dog-result { gap: 18px; justify-content: space-between; padding: 16px 18px; margin-top: 16px; border-radius: 10px; background: var(--wash); }
+.dog-receipt { display: flex; align-items: center; gap: 7px; margin-bottom: 5px; }
+.dog-result h2 { font-size: 13px; color: var(--quiet); }
+#dog-letter { width: 21px; position: relative; z-index: 1; pointer-events: none; }
+.dog-board[data-phase="lost"] ~ .dog-result #dog-letter { display: none; }
+.dog-result a { font: 650 17px/1.6 var(--prose); color: var(--blue); overflow-wrap: anywhere; }
+.dog-board:is([data-phase="won"], [data-phase="lost"]) ~ .dog-status {
+  position: absolute; width: 1px; height: 1px; min-height: 0; overflow: hidden; clip-path: inset(50%); padding: 0;
+}
+.dog-game-card:has(.dog-result:not([hidden])) :is(.dog-direction-pad, .dog-help, .dog-legend, #dog-hint) { display: none; }
+.dog-game-card:has(.dog-result:not([hidden])) .dog-controls { display: flex; margin-top: 15px; }
+.dog-game-card:has(.dog-result:not([hidden])) .dog-action-row { display: flex; }
+@media (min-width: 941px) {
+  /* Reserve the space previously occupied by the controls when the letter arrives. */
+  .dog-result { min-height: 119px; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .dog-not-found button { transition: color .16s, background-color .16s, border-color .16s, translate .15s; }
+  .dog-not-found button:enabled:active { translate: 0 2px; box-shadow: none; }
+  .dog-postmark svg { animation: letter-flight .48s cubic-bezier(.17,.72,.34,1); }
+  @keyframes letter-flight { from { opacity: 0; transform: translate(-20px,16px) rotate(9deg); } }
+  .dog-result:not([hidden]) { animation: journal-enter .28s ease-out; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .dog-not-found *, .dog-not-found *::before, .dog-not-found *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+@media (min-width: 941px) and (max-height: 855px) {
+  .main:has(.dog-not-found) { padding-block: 18px; }
+  .dog-game-heading { margin-bottom: 8px; }
+  .dog-game-stats { padding-block: 9px; }
+  .dog-status { padding-block: 9px; min-height: 42px; }
+  .dog-legend { margin-top: 12px; padding-top: 10px; }
+  .dog-result { min-height: 100px; }
+}
+@media (min-width: 941px) and (max-width: 1110px) {
+  .dog-not-found { gap: 32px; grid-template-columns: minmax(0, .67fr) minmax(0, 1fr); font-size: 13px; }
+  .dog-action-row { gap: 6px; }
+  .dog-action-row button { padding: 0 9px; }
+  .dog-exits { justify-content: space-between; gap: 7px; }
+}
+@media (max-width: 940px) {
+  .main:has(.dog-not-found) { padding-block: 22px 30px; width: min(630px, var(--rail)); }
+  .dog-not-found { display: block; }
+  .dog-intro header { display: flex; align-items: center; gap: clamp(18px, 5vw, 42px); }
+  .dog-intro .journal-kicker, .dog-description { display: none; }
+  .dog-postmark { margin: 0; }
+  .dog-postmark span { font-size: clamp(62px, 12vw, 92px); }
+  .dog-postmark svg { width: clamp(57px,11vw,94px); margin: 0 0 .5em .3em; }
+  .dog-intro h1 { font-size: clamp(23px,5.6vw,32px); }
+  .dog-exits { margin: 0 0 12px; justify-content: flex-start; gap: 20px; }
+  .dog-search { margin: 12px 0 4px; height: 46px; }
+  .dog-search input { font-size: 16px; }
+  .dog-search input::placeholder { font-size: 14px; }
+  .dog-game-card { border-top: 1px solid var(--ink); padding-top: 7px; }
+  .dog-game-heading { margin-bottom: 6px; }
+  .dog-status { min-height: 46px; }
+}
+@media (max-width: 570px) {
+  .dog-not-found { font-size: 13px; }
+  .dog-game-heading { gap: 7px; }
+  .dog-game-heading h2 { font-size: 19px; gap: 6px; }
+  .dog-game-heading h2 svg { width: 26px; }
+  .dog-level { padding-left: 7px; font-size: 12px; }
+  .dog-modes { gap: 15px; }
+  .dog-board { border-radius: 11px; }
+  .dog-game-stats { padding-block: 9px; gap: 5px 10px; font-size: 12px; }
+  .dog-game-stats strong { margin-left: 1px; }
+  .dog-score { gap: 4px; }
+  .dog-score-stars { gap: 1px; }
+  .dog-score-stars svg { width: 16px; height: 16px; }
+  .dog-status { padding: 10px 0; min-height: 42px; }
+  .dog-controls { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+  .dog-start-wrap { display: contents; }
+  .dog-action-row { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .dog-action-row button { padding: 0 5px; gap: 4px; }
+  .dog-action-row button svg { width: 15px; }
+  #dog-start { grid-column: 1/-1; }
+  .dog-help { grid-area: 2 / 1 / 3 / -1; margin: 4px 0 0; font-size: 12px; }
+  .dog-legend { font-size: 12px; justify-content: space-between; gap: 6px; margin-top: 10px; padding-top: 10px; }
+  .dog-legend > span { gap: 3px; }
+  .dog-legend svg { width: 17px; }
+  .dog-result { display: block; margin-top: 10px; padding: 12px; }
+  #dog-next { margin-top: 8px; }
+}
+@media (max-width: 370px) {
+  .dog-postmark svg { display: none; }
+  .dog-intro h1 { font-size: 22px; }
+  .dog-game-heading h2 svg, .dog-action-row svg { display: none; }
+  .dog-modes, .dog-game-stats { gap: 8px; }
+  .dog-legend { flex-wrap: wrap; }
+  .dog-score-stars svg { width: 13px; }
+  .dog-exits { justify-content: space-between; gap: 6px; }
+}
+@media (max-width: 570px) and (max-height: 750px) {
+  .main:has(.dog-not-found) { padding-top: 12px; }
+  .dog-postmark span { font-size: 50px; }
+  .dog-search { margin: 7px 0 0; }
+  .dog-exits { margin-bottom: 5px; }
+  .dog-game-card { padding-top: 2px; }
+  .dog-game-heading { margin-bottom: 3px; }
+}

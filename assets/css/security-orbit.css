@@ -1,3 +1,18 @@
+.disclosure-heading {
+  display: flex;
+  gap: 0 18px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.disclosure-heading h2 { flex: 1 1 340px; }
+#disclosure-view {
+  min-height: 44px;
+  font: 650 .875rem/1.5 var(--bd-font-ui);
+  color: var(--bd-ui-accent);
+  cursor: pointer;
+}
+#disclosure-view[hidden] { display: none; }
+#disclosure-view:hover { text-decoration: underline; text-underline-offset: 4px; }
 .security-orbit {
   --orbit-ink: var(--bd-ui-ink, #173e59);
   --orbit-accent: var(--bd-ui-accent, #2c678d);
@@ -93,6 +108,11 @@
   touch-action: pan-y;
   user-select: none;
 }
+.security-orbit-field:not([data-orbit-ready]) .security-orbit-decoration { display: none; }
+.security-orbit:has(.security-orbit-field:not([data-orbit-ready])) {
+  background: var(--orbit-surface);
+  align-items: start;
+}
 
 .security-orbit-field[data-orbit-dragging],
 .security-orbit-field[data-orbit-dragging] a { cursor: grabbing; }
@@ -170,11 +190,28 @@
   position: absolute;
   top: 50%;
   left: 50%;
-  min-height: 25px;
+  /* At the smallest depth scale (0.68), retain a 24px target.
+     Paint the compact label inside its larger hit area. */
+  min-height: 36px;
+  background: transparent;
+  border: 0;
   z-index: var(--orbit-depth);
   opacity: var(--orbit-opacity);
   transform: var(--orbit-position);
   pointer-events: var(--orbit-hit, auto);
+}
+
+.security-orbit-field[data-orbit-ready] .security-orbit-tags > a::before {
+  content: "";
+  position: absolute;
+  inset: 5px 0;
+  z-index: -1;
+  background: var(--orbit-surface);
+  border: 1px solid color-mix(in srgb, var(--orbit-accent) 36%, var(--orbit-border));
+  border-radius: inherit;
+}
+.security-orbit-field[data-orbit-ready] .security-orbit-tags > a:is(:hover, :focus-visible)::before {
+  border-color: var(--orbit-accent);
 }
 
 .security-orbit-tags > a:is(:hover, :focus-visible) {
@@ -196,6 +233,7 @@
 }
 
 @media (pointer: coarse) {
-  .security-orbit-tags > a { min-height: 34px; }
-  .security-orbit-field[data-orbit-ready] .security-orbit-tags > a { min-height: 29px; }
+  .security-orbit-tags > a { min-height: 44px; }
+  .security-orbit-field[data-orbit-ready] .security-orbit-tags > a { min-height: 44px; }
+  .security-orbit-field[data-orbit-ready] .security-orbit-tags > a::before { inset-block: 7px; }
 }

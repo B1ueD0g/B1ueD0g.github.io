@@ -1,0 +1,160 @@
+/* The story heading and the opening paragraph start on the same axis. */
+.editorial-header {
+  max-width: 840px;
+  margin: 0 auto 30px;
+}
+.editorial-entry-meta, .editorial-entry-facts, .editorial-topic-list {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+.editorial-entry-meta { justify-content: space-between; }
+.editorial-entry-facts {
+  font: 550 .84rem/1.6 var(--ui);
+  font-variant-numeric: tabular-nums;
+  color: var(--quiet);
+  gap: 10px;
+}
+.editorial-header .editorial-title {
+  display: block;
+  margin: 22px 0 12px;
+  color: var(--ink);
+  font: 650 clamp(2.15rem, 3.35vw, 3.12rem)/1.32 var(--prose);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  letter-spacing: -.02em;
+}
+.editorial-header .editorial-title-long { font-size: clamp(2rem, 3.1vw, 2.7rem); }
+.editorial-topic-list { gap: 0 22px; }
+.editorial-topic-list a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font: 550 .9rem/1.4 var(--ui);
+  color: var(--blue);
+}
+.editorial-topic-list a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.main article.post-single.post-single-editorial {
+  overflow: visible !important;
+  margin: 0 auto;
+  max-width: 100% !important;
+}
+.main article.post-single.post-single-editorial :is(.editorial-body, .editorial-footer, .post-related) {
+  max-width: 100% !important;
+}
+.main article.post-single-editorial .editorial-content {
+  font-family: var(--prose);
+  color: var(--ink);
+  --bd-reading-text: var(--bd-reading-heading);
+}
+.main article.post-single.post-single-editorial .editorial-content > p:first-of-type {
+  padding-left: 0 !important;
+  border: 0;
+  font-size: 1.13rem !important;
+}
+.main article.post-single.post-single-editorial .editorial-content > h2:first-child {
+  margin-top: 0 !important;
+}
+.main .editorial-content :is(h1,h2,h3,h4) { scroll-margin-top: 20px; }
+.main article.post-single.post-single-editorial .editorial-content :is(h2,h3,h4).is-active-heading {
+  color: var(--ink) !important;
+  text-shadow: none;
+}
+.main article.post-single.post-single-editorial .editorial-toc-rail { filter: none; }
+body .reading-progress { background: var(--blue) !important; height: 2px !important; box-shadow: none !important; }
+@media (max-width: 700px) {
+  .editorial-header { margin-bottom: 12px; }
+  .editorial-header .editorial-title { font-size: clamp(1.58rem, 7.2vw, 2.1rem); line-height: 1.42; margin: 16px 0 6px; }
+  .editorial-entry-facts { font-size: .77rem; gap: 7px; }
+  .editorial-topic-list { gap: 0 14px; }
+  .editorial-topic-list a { font-size: .83rem; }
+  .main article.post-single.post-single-editorial .editorial-content > p:first-of-type { font-size: 1.06rem !important; }
+}
+
+/* Closing navigation uses the same rules and link treatment as the contents. */
+.editorial-footer .paginav {
+  padding-block: 12px;
+  border: 0;
+  border-block: 1px solid var(--line);
+  background: transparent;
+  border-radius: 0;
+  gap: 20px;
+  font: 600 1rem/1.65 var(--prose);
+}
+.editorial-footer .paginav a { padding: 8px 0; }
+.editorial-footer .paginav a:hover { background: transparent; color: var(--blue); }
+.editorial-footer .paginav .title { color: var(--blue); opacity: 1; font: 650 .82rem/1.5 var(--ui); }
+.editorial-footer .post-tags a { color: var(--blue); border: 0; background: transparent; padding-inline: 0 14px; min-height: 44px; font: 550 .9rem/44px var(--ui); }
+.editorial-footer .post-tags a:hover { color: var(--blue); background: transparent; text-decoration: underline; text-underline-offset: 4px; }
+@media (max-width: 620px) {
+  .editorial-footer .paginav { gap: 4px; flex-direction: column; }
+  .editorial-footer .paginav a { width: 100%; }
+}
+
+/* Keep the native inline outline until the JS drawer is ready. Using its
+   class for both controls lets focus move before the old control disappears. */
+.editorial-toc-rail { margin: 0 auto 28px; max-width: 840px; color: var(--ink); }
+.editorial-toc-rail-head { display: none; }
+.editorial-toc .toc {
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  border: 0;
+  border-block: 1px solid var(--line);
+  border-radius: 0;
+}
+.editorial-toc .toc details summary {
+  margin: 0;
+  padding: 12px 4px;
+  color: var(--blue);
+  cursor: pointer;
+}
+.editorial-toc .toc .inner {
+  margin: 0;
+  padding: 8px 6px 16px;
+  font: 500 .94rem/1.6 var(--ui);
+  opacity: 1;
+  overflow-wrap: anywhere;
+}
+.editorial-toc .toc ul { list-style: none; margin: 0; padding: 0; }
+.editorial-toc .toc li ul { margin-left: 1em; border-left: 1px solid var(--line); padding-left: 12px; }
+.editorial-toc .toc a { display: block; padding: 8px 0; }
+.editorial-toc .toc a:is(:hover,[aria-current]) { color: var(--blue); box-shadow: none; text-decoration: underline; text-underline-offset: 4px; }
+.editorial-toc-rail.is-drawer {
+  position: fixed;
+  z-index: 24;
+  right: 0;
+  top: calc(var(--mast) + 32px);
+  margin: 0;
+  border: 1px solid var(--line);
+  border-right: 0;
+  border-radius: 8px 0 0 8px;
+  background: var(--surface);
+}
+.is-drawer .editorial-toc-rail-head { display: block; }
+.is-drawer .editorial-toc-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px;
+  height: 48px;
+  color: var(--blue);
+  font: 650 .9rem/1 var(--ui);
+  cursor: pointer;
+}
+.is-drawer .editorial-toc-toggle:focus-visible { outline-offset: -4px; }
+.is-drawer .editorial-toc-toggle::before { content: "☰"; }
+.is-drawer.is-open { width: min(364px, 42vw); box-shadow: 0 12px 36px #08193626; }
+.is-drawer.is-open .editorial-toc-toggle { width: 100%; justify-content: space-between; flex-direction: row-reverse; }
+.is-drawer.is-open .editorial-toc-toggle::before { content: "×"; font-size: 1.4rem; }
+.is-drawer:not(.is-open) .editorial-toc-rail-body,
+.is-drawer .editorial-toc summary { display: none; }
+.is-drawer .editorial-toc .toc { border-bottom: 0; }
+.is-drawer .editorial-toc .inner {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  max-height: calc(100svh - var(--mast) - 112px);
+  padding-inline: 18px;
+}
+@media print { .editorial-toc-rail.is-drawer { display: none; } }

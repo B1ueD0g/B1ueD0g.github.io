@@ -1,0 +1,92 @@
+/* Static styles are the default. Animate cues without displacing type or controls. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  .header #menu[data-ink] { position: relative; }
+  .header #menu[data-ink] a[aria-current]::after { visibility: hidden; }
+  .header #menu[data-ink]::after {
+    content: "";
+    position: absolute;
+    bottom: var(--ink-bottom);
+    left: 0;
+    height: 2px;
+    width: 1px;
+    background: var(--blue);
+    pointer-events: none;
+    transform-origin: left center;
+    transform: translateX(var(--ink-x)) scaleX(var(--ink-width));
+    transition: transform 260ms cubic-bezier(.2,.72,.25,1);
+  }
+
+  .journal-kicker::before {
+    transform-origin: left;
+    animation: journal-line 420ms 50ms ease-out backwards;
+  }
+  .home-info { position: relative; border-bottom-color: transparent; }
+  .home-info::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 -1px;
+    height: 1px;
+    background: var(--ink);
+    transform-origin: left;
+    animation: journal-line 660ms 90ms cubic-bezier(.22,.68,.25,1) backwards;
+  }
+  @keyframes journal-line { from { transform: scaleX(0); } }
+  .home-book { transition: transform 240ms cubic-bezier(.17,.76,.32,1); }
+  .home-arrow, .home-primary-links span, .journal-heading a span,
+  .about-work-open-icon, .home-atlas-list a > span:first-child {
+    transition: transform 210ms cubic-bezier(.21,.72,.3,1);
+  }
+  .home-stream-link:is(:hover,:focus-visible) .home-arrow,
+  .home-primary-links a:is(:hover,:focus-visible) span,
+  .about-work-open:is(:hover,:focus-visible) .about-work-open-icon { transform: translate(3px,-3px); }
+  .journal-heading a:is(:hover,:focus-visible) span { transform: translateX(4px); }
+  .home-atlas-list a:is(:hover,:focus-visible) > span:first-child { transform: rotate(-12deg) scale(1.13); }
+
+  .header .journal-find, .header #theme-toggle, .header #language-switch > summary,
+  #home-search-btn, .search-filter-row button, .about-work-tab, .editorial-toc-toggle {
+    transition: background-color 160ms, color 160ms, scale 150ms ease-out;
+  }
+  :is(.header .journal-find, .header #theme-toggle, .header #language-switch > summary,
+      #home-search-btn, .search-filter-row button, .about-work-tab, .editorial-toc-toggle):active { scale: .95; }
+  .home-search-box, .search-command-shell {
+    transition: border-color 170ms, box-shadow 170ms;
+  }
+  .header #menu a, .home-stream-title, .index-story, .search-result-title a,
+  .about-section-nav a, .about-record-copy a { transition: color 150ms; }
+
+  .index-entry, .home-stream-item { position: relative; }
+  .index-entry::before, .home-stream-item::before {
+    content: "";
+    position: absolute;
+    left: -10px;
+    top: 18px;
+    width: 2px;
+    height: 24px;
+    background: var(--blue);
+    transform-origin: top;
+    transform: scaleY(0);
+    transition: transform 180ms ease-out;
+    pointer-events: none;
+  }
+  :is(.index-entry, .home-stream-item):is(:hover,:focus-within)::before { transform: scaleY(1); }
+  .index-entry .index-story:focus-visible { color: var(--blue); }
+  .main .index-entry.is-revealed, .search-result-card.is-new-result {
+    animation: journal-ink 240ms ease-out backwards;
+  }
+  .search-result-card.is-new-result:nth-child(2) { animation-delay: 35ms; }
+  .search-result-card.is-new-result:nth-child(3) { animation-delay: 70ms; }
+  @keyframes journal-ink { from { opacity: .62; } }
+
+  .editorial-toc-rail.is-open .editorial-toc-rail-body,
+  .editorial-toc-rail:not(.is-drawer) details[open] .inner,
+  .header #language-switch[open] .language-panel {
+    animation: journal-enter 210ms cubic-bezier(.2,.72,.25,1);
+  }
+  article.post-single.post-single-editorial .editorial-content h2.is-active-heading {
+    animation: journal-section 400ms ease-out;
+  }
+  @keyframes journal-section {
+    from { background-size: 0 2px; }
+    to { background-size: 52px 2px; }
+  }
+}

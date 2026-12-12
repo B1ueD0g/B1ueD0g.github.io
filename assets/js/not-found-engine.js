@@ -99,7 +99,7 @@
     return distances(ctx, start, false).size === ctx.cells.length && distances(ctx, start, true).size === ctx.cells.length;
   }
 
-  function shortest(ctx, start, collected, includeBone = false) {
+  function shortest(ctx, start, collected, { includeBone = false, target = null, boneDeadline = Infinity } = {}) {
     let mask = 0;
     collected.forEach(location => {
       const index = typeof location === "string" ? number(location.split(",").map(Number)) : number(location);
@@ -107,26 +107,34 @@
       if (includeBone && index === ctx.bone) mask |= 8;
     });
     const initial = mask * SIZE + start, queue = [initial], previous = new Map([[initial, null]]);
-    for (let cursor = 0; cursor < queue.length; cursor++) {
-      const current = queue[cursor], position = current % SIZE, found = Math.floor(current / SIZE);
-      if (position === ctx.mailbox && found === (includeBone ? 15 : 7)) {
-        const route = [];
-        let end = current;
-        while (previous.get(end)) {
-          const link = previous.get(end);
-          route.push(link.direction); end = link.parent;
-        }
-        return route.reverse();
+    const trace = end => {
+      const route = [];
+      while (previous.get(end)) {
+        const link = previous.get(end);
+        route.push(link.direction); end = link.parent;
       }
-      ctx.graph[position].forEach(edge => {
+      return route.reverse();
+    };
+    let depth = 0, nextLayer = 1;
+    for (let cursor = 0; cursor < queue.length; cursor++) {
+      if (cursor === nextLayer) { depth++; nextLayer = queue.length; }
+      const current = queue[cursor], position = current % SIZE, found = Math.floor(current / SIZE);
+      if (depth >= boneDeadline && !(found & 8)) continue;
+      if (position === ctx.mailbox && found === (includeBone ? 15 : 7)) {
+        if (target === null) return trace(current);
+        continue;
+      }
+      for (const edge of ctx.graph[position]) {
+        // A tap identifies the tile to enter, even when that tile is a portal.
+        if (edge.entry === target) return trace(current).concat(edge.direction);
         const nextMask = found | (ctx.stars.get(edge.destination) || 0) | (includeBone && edge.destination === ctx.bone ? 8 : 0);
         // Delivery is terminal: a route cannot cross a completed mailbox to collect the bone later.
-        if (includeBone && edge.destination === ctx.mailbox && (nextMask & 7) === 7 && nextMask !== 15) return;
+        if (includeBone && edge.destination === ctx.mailbox && (nextMask & 7) === 7 && nextMask !== 15) continue;
         const next = nextMask * SIZE + edge.destination;
         if (!previous.has(next)) {
           previous.set(next, { parent: current, direction: edge.direction }); queue.push(next);
         }
-      });
+      }
     }
     return null;
   }
@@ -140,12 +148,39 @@
     return shortest(context(map), number(location), state ? state.collected : []);
   }
 
+  // A bonus on the last available step is valid. A later one cannot rescue a run.
+  function hintRoute(map, state) {
+    if (state.phase !== "playing") return null;
+    const route = solve(map, state);
+    if (!route || state.mode === "free" || route.length <= state.remaining) return route;
+    if (state.boneCollected) return null;
+    const detour = shortest(context(map), number([state.x, state.y]), state.collected,
+      { includeBone: true, boneDeadline: state.remaining });
+    return detour && detour.length <= state.remaining + 3 ? detour : null;
+  }
+
+  // Plan movement only. step() still resolves every pickup, budget and terminal event.
+  function routeTo(map, state, target) {
+    basicMap(map);
+    if (!state || state.phase !== "playing" || !isPoint(target) || map.walls.includes(key(target))) return null;
+    const from = [state.x, state.y];
+    if (!isPoint(from) || map.walls.includes(key(from))) return null;
+    if (number(from) === number(target)) return [];
+    // Break ties toward the selected square. Otherwise even a clear straight
+    // path between two gates can involve two needless trips through the pair.
+    const ctx = context(map);
+    const gap = edge => Math.abs(edge.entry % COLUMNS - target[0]) +
+      Math.abs(Math.floor(edge.entry / COLUMNS) - target[1]);
+    ctx.graph.forEach(edges => edges.sort((a, b) => gap(a) - gap(b)));
+    return shortest(ctx, number(from), state.collected, { target: number(target) });
+  }
+
   function validateMap(map) {
     basicMap(map);
     const ctx = context(map);
     if (!connected(ctx, number(map.start))) throw new Error("Island portal graph is not strongly connected");
     const route = shortest(ctx, number(map.start), []);
-    if (!route || !shortest(ctx, number(map.start), [], true) || !Number.isSafeInteger(map.optimalMoves) || map.optimalMoves !== route.length ||
+    if (!route || !shortest(ctx, number(map.start), [], { includeBone: true }) || !Number.isSafeInteger(map.optimalMoves) || map.optimalMoves !== route.length ||
         !Number.isSafeInteger(map.budget) || map.budget !== route.length + margin(map.level)) throw new Error("Invalid island route or budget");
     return true;
   }
@@ -154,7 +189,7 @@
     const ctx = context(map);
     if (!connected(ctx, number(map.start))) return null;
     const route = shortest(ctx, number(map.start), []);
-    if (!route || !shortest(ctx, number(map.start), [], true)) return null;
+    if (!route || !shortest(ctx, number(map.start), [], { includeBone: true })) return null;
     map.optimalMoves = route.length;
     map.budget = route.length + margin(map.level);
     return map;
@@ -238,5 +273,5 @@
     return { state: next, events, moved: true };
   }
 
-  return Object.freeze({ createMap, createState, step, solve, validateMap });
+  return Object.freeze({ createMap, createState, step, solve, routeTo, hintRoute, validateMap });
 });

@@ -13,7 +13,9 @@
 - 科研成果与作品页面：`content/research/index.md`；与 About 共用 `data/about.yaml`，不要另建重复成果清单。
 - 已发布归档：`content/posts/archive/`
 - 待发布归档：`content/posts/pending/`（默认 `draft: true`）
-- 样式文件：`assets/css/extended/custom.css`
+- 站点配色、字体、页头和页脚在 `assets/css/extended/journal.css`。
+- 首页、正文与个人资料分别由同目录下的 `journal-home.css`、`journal-reader.css` 和 `journal-profile.css` 控制。文章列表、年份归档、分类、标签和搜索共用 `z-journal-index.css`。
+- 首页模板为 `layouts/home.html`，插画原件为 `assets/art/open-book.png`。构建时 Hugo 自动生成两种 WebP 尺寸。
 - 元数据规范化：`scripts/normalize_post_metadata.py`
 - 元数据质检：`scripts/check_metadata_quality.py`
 - IndexNow 提交脚本：`scripts/submit_indexnow.py`
@@ -101,7 +103,7 @@ python3 scripts/check_metadata_quality.py
 - 修改文章：直接编辑对应 `.md`
 - 删除文章：直接删除对应 `.md`
 - 修改个人主页：编辑 `content/about/index.md`
-- 修改样式：编辑 `assets/css/extended/custom.css`
+- 修改样式时，按第 1 节选择目标文件。构建和浏览器检查见[视觉规范](visual-system.md#checks-before-release)。
 
 ---
 
@@ -113,6 +115,19 @@ hugo server -D
 ```
 
 打开：`http://localhost:1313`
+
+### 验证 404 小游戏
+
+检查构建后的站点时，用项目预览脚本启动本机服务。Python 默认的 `http.server` 会在找不到文件时显示自己的错误页。
+
+```bash
+npm run build
+python3 scripts/preview_blog.py --directory public --port 8767
+```
+
+打开 [不存在的研究页](http://127.0.0.1:8767/research/sssssssss)。地址应保留原路径，响应状态为 404，页面显示「星星邮局」。直接打开 `/404.html` 只能检查页面本身。
+
+点地砖或星星可自动行走，方向键和 WASD 可逐格操作。按 Esc 停止当前路线。集齐三颗星后，点蓝色信箱领取随机文章。
 
 ---
 

@@ -1,0 +1,30 @@
+{{- $page := .page -}}
+{{- $kind := $page.Kind -}}
+{{- $rss := $page.OutputFormats.Get "rss" -}}
+{{- if eq $page.Layout "archives" }}{{ $rss = $page.Parent.OutputFormats.Get "rss" }}{{ end -}}
+<header class="index-heading">
+  <div>
+    <p class="journal-kicker">{{ .kicker }}</p>
+    <h1 class="journal-title">{{ $page.Title }}{{ with .count }} <sup>{{ printf "%02d" . }}</sup>{{ end }}</h1>
+  </div>
+  <nav aria-label="文章索引">
+    {{- range slice "posts" "archives" "tags" "categories" "search" }}
+      {{- $label := index (dict "posts" "文章" "archives" "时间线" "tags" "标签" "categories" "分类" "search" "搜索") . -}}
+      {{- with site.GetPage (printf "/%s" .) }}
+        {{- if ne .RelPermalink $page.RelPermalink }}
+        <a href="{{ .RelPermalink }}">
+          {{- if eq $label "搜索" }}<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>{{ end -}}
+          {{- $label -}}
+        </a>
+        {{- end }}
+      {{- end }}
+    {{- end }}
+    {{- if and (or (eq $kind "term") (eq $page.Layout "archives")) ($page.Param "ShowRssButtonInSectionTermList") }}
+    {{- with $rss }}<a href="{{ .RelPermalink }}" aria-label="订阅 RSS" title="RSS">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/>
+      </svg>
+    </a>{{ end }}
+    {{- end }}
+  </nav>
+</header>

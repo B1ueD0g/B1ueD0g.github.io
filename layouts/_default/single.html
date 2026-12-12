@@ -10,7 +10,7 @@
   <header class="editorial-header">
     {{ partial "breadcrumbs.html" . }}
     <div class="editorial-entry-meta">
-      <span class="editorial-entry-kicker">{{ $contentType.label }}</span>
+      <span class="editorial-entry-kicker journal-kicker">{{ $contentType.label }}</span>
       <div class="editorial-entry-facts" aria-label="Article details">
         <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2006.01.02" }}</time>
         <span aria-hidden="true">/</span>
@@ -20,7 +20,7 @@
     <div class="editorial-hero">
       <div class="editorial-headline">
         <h1 class="editorial-title entry-hint-parent{{ if ge $titleLength 26 }} editorial-title-long{{ end }}">
-          {{ .Title }}
+          {{ partial "journal_title.html" .Title }}
           {{- if .Draft }}
           <span class="entry-hint" title="Draft">
             <svg xmlns="http://www.w3.org/2000/svg" height="35" viewBox="0 -960 960 960" fill="currentColor">
@@ -43,7 +43,9 @@
   {{- $isHidden := (.Param "cover.hiddenInSingle") | default (.Param "cover.hidden") | default false }}
   <div class="editorial-body">
     {{- if and .Content (.Param "ShowToc") }}
-    <aside class="editorial-toc-rail" aria-label="Table of contents">
+    {{- $toc := partial "toc.html" . }}
+    {{- if strings.Contains $toc "<li" }}
+    <aside class="editorial-toc-rail" aria-label="文章目录">
       <div class="editorial-toc-rail-head">
         <button class="editorial-toc-toggle" type="button" aria-expanded="false" aria-controls="editorial-toc-panel">
           <span class="editorial-toc-rail-label">目录</span>
@@ -51,10 +53,11 @@
       </div>
       <div class="editorial-toc-rail-body" id="editorial-toc-panel">
         <div class="editorial-toc">
-          {{- partial "toc.html" . }}
+          {{- $toc }}
         </div>
       </div>
     </aside>
+    {{- end }}
     {{- end }}
     <div class="editorial-main">
       {{- partial "cover.html" (dict "cxt" . "IsSingle" true "isHidden" $isHidden) }}

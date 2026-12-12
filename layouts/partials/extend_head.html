@@ -8,10 +8,10 @@
     }
   })();
 </script>
-<link rel="preload" href="{{ "fonts/RubikBurned-Regular.woff2" | relURL }}" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="{{ "fonts/BreeSerif-Regular.woff2" | relURL }}" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="{{ "fonts/Manrope-Variable.woff2" | relURL }}" as="font" type="font/woff2" crossorigin>
 <meta name="color-scheme" content="light dark">
+<noscript><style>.header #theme-toggle { display:none !important; }</style></noscript>
 {{- if eq .Kind "404" -}}
   {{- $notFoundCSS := resources.Get "css/not-found.css" | minify | fingerprint -}}
 <link rel="stylesheet" href="{{ $notFoundCSS.RelPermalink }}" integrity="{{ $notFoundCSS.Data.Integrity }}" crossorigin="anonymous">

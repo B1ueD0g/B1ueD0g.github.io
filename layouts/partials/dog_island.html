@@ -1,0 +1,133 @@
+{{/* Static map and generated islands share the same artwork and coordinate system. */}}
+<svg class="dog-scene" viewBox="0 0 640 400" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="parcel-sea" x2="0" y2="1">
+      <stop stop-color="var(--water)"/><stop offset="1" stop-color="var(--deep)"/>
+    </linearGradient>
+    <pattern id="parcel-waves" width="134" height="85" patternUnits="userSpaceOnUse">
+      <path d="M7 15q6 5 12 0 6 5 12 0m52 7h12m-35 38q4 4 8 0 4 4 8 0m38 2h8M6 53h5" fill="none" stroke="var(--foam)" stroke-width="2" stroke-linecap="round"/>
+      <path d="m106 36 2 5 5 2-5 1-2 6-1-6-5-1 5-2ZM39 70l1 3 3 1-3 1-1 4-1-4-4-1 4-1Z" fill="var(--foam)"/>
+    </pattern>
+    <pattern id="parcel-shells" width="72" height="56" patternUnits="userSpaceOnUse">
+      <path fill="none" stroke="var(--grain)" stroke-width="2.5" stroke-linecap="round" d="M68 4h1M0 7h2M14 3h.2M68 43h.3M34 2h1"/>
+      <path fill="none" stroke="var(--foam)" stroke-width="1.8" stroke-linecap="round" d="M68 2h2M14 49h2"/>
+    </pattern>
+    <path id="parcel-coast" d="M50 100Q48 58 87 47c25-8 50 0 74-4 36-6 64-11 104-3 31 6 62-4 96-3 27 0 53 10 84 6 40-6 80-9 108 5Q595 65 589 118c-2 22 8 36 7 64-1 25-11 42-7 69 8 49 7 84-31 99-23 9-69 5-99 3-36-2-57 7-87 5-40-4-76-7-113-2-40 6-76-7-117-3-46 5-94-2-98-47-4-26 11-50 5-83-7-43-6-49 1-82 4-17-2-27 0-41Z"/>
+    <g id="parcel-grass" stroke="var(--reed)" stroke-width="2.6" stroke-linecap="round" fill="none"><path d="M-5 0q0-4-4-6m8 6q0-6 1-9M4 0q1-5 5-6"/><circle cx="10" cy="-7" r="2" stroke="#f18a3b"/></g>
+    <g id="parcel-rock">
+      <ellipse cx="1" cy="3" rx="15" ry="4" fill="#183e65" opacity=".22"/>
+      <path fill="#7f9aa8" d="m-12 3 5-11 10-2 9 7 1 6Z"/><path fill="#b7c8c9" d="m-12 3 5-11 10-2 4 3-9 1-5 9Z"/>
+    </g>
+    <g id="parcel-tile">
+      <rect x="-30" y="-20" width="60" height="44" rx="12" fill="var(--tile-lip)"/>
+      <rect class="tile-face" x="-30" y="-23" width="60" height="43" rx="12" fill="var(--tile)" stroke="var(--tile-line)" stroke-width="1.5"/>
+      <path d="M-25-14q2-5 7-5h12" fill="none" stroke="var(--glint)" stroke-width="2" stroke-linecap="round"/>
+      <path fill="none" stroke="var(--tile-lip)" opacity=".65" stroke-width="2" stroke-linecap="round" d="M16 14h2m5-3h1"/>
+    </g>
+    <g id="parcel-bush">
+      <ellipse cy="15" rx="29" ry="8" fill="#5c7034" opacity=".25"/>
+      <path fill="#38846c" stroke="#1a5c58" stroke-width="1.8" d="M-24 14Q-35 5-23-6q-3-14 11-14 12-18 23-3 16-2 14 14 11 12 0 22-20 8-49 1Z"/>
+      <path fill="#63ab66" d="M-25 8q-6-10 4-13-3-14 10-13 12-18 22-3 16-3 11 15-6-9-16-2Q0 6-10-2q-11-2-15 10"/>
+      <path d="M-20-11q3-7 10-6 6-11 15-7m7 5q6 0 7 4" stroke="#abce72" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <path d="M-9 11q-3-8-9-8 0 8 9 8m1-2q0-7 6-8-1 7-6 8m15 1q0-6-6-7 1 6 6 7m2-2q2-8 10-8-1 7-10 8" fill="#8fc867"/>
+      <g fill="#fff5c4"><circle cx="-14" cy="-9" r="2.5"/><circle cx="-8" cy="-12" r="2"/><circle cx="18" cy="6" r="2.6"/></g>
+    </g>
+    <g id="parcel-star" stroke-linejoin="round">
+      <path d="m0-21 6.7 13 14 2-10 11 2 14-13-7-13 7 2-14-10-11 14-2Z" fill="#f49822" stroke="#a65918" stroke-width="2"/>
+      <path d="m0-20 6 12 14 2L9 3l2 11-11-6-11 6 2-11-11-9 14-2Z" fill="#ffda48"/>
+      <path d="m-15-5 10-1 5-10" fill="none" stroke="#fffac3" stroke-width="3" stroke-linecap="round"/>
+    </g>
+    <g id="parcel-bone" transform="rotate(-22)">
+      <path d="M-11-6q-3-11-10-6-6 4-1 11-6 6 0 11 7 5 11-5H11q4 10 11 5 6-5 0-11 5-7-1-11-7-5-10 6Z" fill="#fff2cf" stroke="#a86832" stroke-width="2.2"/>
+      <path d="M-18-9l3 6h28" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+    </g>
+    <g id="parcel-portal">
+      <ellipse cy="3" rx="26" ry="15" fill="#6940ac"/>
+      <ellipse rx="25" ry="14" fill="#7950c9" stroke="#523394" stroke-width="2"/>
+      <ellipse rx="21" ry="11" fill="#6530ba" stroke="#d1a4ff" stroke-width="3"/>
+      <path d="M-19-5q6-6 16-6M19 5q-6 6-16 6" stroke="#fff0ff" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <path d="m15-24 2 5 5 2-5 2-2 5-2-5-5-2 5-2Zm-26 3 1 3 3 1-3 1-1 3-1-3-3-1 3-1Z" fill="#ab62fb" stroke="#f9eaff"/>
+    </g>
+  </defs>
+  <rect width="640" height="400" fill="url(#parcel-sea)"/>
+  <path fill="url(#parcel-waves)" d="M0 0h640v400H0z" opacity=".72"/>
+  <g fill="none" stroke="var(--foam)" stroke-linecap="round">
+    <use href="#parcel-coast" y="6" stroke-width="42" opacity=".25"/>
+    <use href="#parcel-coast" y="6" stroke-width="38" stroke-dasharray="72 15 30 80" opacity=".22"/>
+    <use href="#parcel-coast" y="6" stroke-width="25" opacity=".64"/>
+  </g>
+  <use href="#parcel-coast" y="10" fill="var(--bank)" stroke="var(--shore)" stroke-width="3"/>
+  <use href="#parcel-coast" fill="var(--sand)" stroke="var(--edge)" stroke-width="3"/>
+  <use href="#parcel-coast" fill="url(#parcel-shells)"/>
+  <g aria-hidden="true">
+    <use href="#parcel-grass" x="148" y="56"/><use href="#parcel-grass" x="65" y="168"/>
+    <use href="#parcel-grass" x="281" y="53"/><use href="#parcel-grass" x="499" y="346"/>
+    <use href="#parcel-grass" x="216" y="344"/><use href="#parcel-grass" x="577" y="202"/>
+    <use href="#parcel-rock" x="49" y="289"/><use href="#parcel-rock" x="73" y="529" transform="scale(.57)"/>
+    <use href="#parcel-rock" x="584" y="116"/><use href="#parcel-rock" x="366" y="358"/>
+    <use href="#parcel-rock" x="564" y="549" transform="scale(.67)"/>
+    <g transform="translate(51 47)" stroke="#294467" stroke-width="1.6" stroke-linejoin="round">
+      <path fill="#fff9df" d="M-8-18H8l6 32h-28Z"/><path fill="#f66a37" stroke="none" d="M-10-7h20l1.5 10h-23Z"/>
+      <path fill="#ffdb80" d="M-7-18v-12H7v12Z"/><path d="M-11-29 0-38l11 9Zm-1 11h24v3h-24Z" fill="#fb673b"/>
+      <path fill="#254380" d="M-4 14V9a4 4 0 0 1 8 0v5Z"/>
+      <path d="M-1-28v10M0-41v4"/>
+    </g>
+    <use href="#parcel-rock" x="38" y="62"/><use href="#parcel-grass" x="62" y="66"/>
+    <g transform="translate(600 323) rotate(10)" stroke-linejoin="round">
+      <path d="M-27 11q25-3 44-18M-3 15h24m-44 5h13" fill="none" stroke="var(--foam)" stroke-linecap="round" stroke-width="3"/>
+      <path d="M-20-3h42L11 7h-24Z" fill="#e56632" stroke="#983d27" stroke-width="1.5"/>
+      <path d="M-2-4v-34" stroke="#284767" stroke-width="2"/>
+      <path d="M-5-34v27h-15ZM1-31v24h20Z" fill="#fffbea" stroke="#b09572"/>
+      <path d="M0-39h13L0-33Z" fill="#ef5925"/>
+    </g>
+    <path d="M535 21q6-5 12 2 4-8 12-7M566 29q5-5 9 1 2-6 9-5M445 375q7-5 12 1 4-7 12-5" fill="none" stroke="var(--foam)" stroke-width="2.6" stroke-linecap="round"/>
+  </g>
+  <g id="dog-tiles">
+    {{- $map := . -}}
+    {{- range $row := seq 0 4 -}}{{- range $column := seq 0 6 -}}
+      {{- $key := printf "%d,%d" $column $row -}}
+      <use href="{{ if in $map.walls $key }}#parcel-bush{{ else }}#parcel-tile{{ end }}" x="{{ add 104 (mul $column 72) }}" y="{{ add 88 (mul $row 56) }}"/>
+    {{- end -}}{{- end }}
+  </g>
+  <g id="dog-route" pointer-events="none"></g>
+  <g id="dog-mailbox" transform="translate(536 88)" stroke-linejoin="round">
+    <ellipse cy="17" rx="20" ry="5" fill="#25395a" opacity=".2"/>
+    <path d="M-4-3h8v21h-8Z" stroke="#753f26" stroke-width="1.5" fill="#c9945e"/>
+    <path d="M-20 7v-20q0-11 11-11h17q12 0 12 11V7Z" fill="#4089e3" stroke="#123777" stroke-width="2"/>
+    <path d="M-20 7v-20a11 11 0 0 1 22 0V7Z" fill="#1852ae" stroke="#123777" stroke-width="2"/>
+    <path d="M-14-11h10" stroke="#c3e3ff" stroke-width="3" stroke-linecap="round"/>
+    <path d="M-15-4h12v8h-12Z" fill="#fff7de"/><path d="m-15-4 6 5 6-5" fill="none" stroke="#3562a6"/>
+    <path d="M10-5v-25h14v9H10" stroke="#9c3726" fill="#ff6335" stroke-width="2"/>
+    <circle cx="10" cy="-4" r="3.5" fill="#ffbf39" stroke="#143972"/>
+  </g>
+  <g id="dog-items">
+    {{- range .stars }}<use href="#parcel-star" x="{{ add 104 (mul (index . 0) 72) }}" y="{{ add 88 (mul (index . 1) 56) }}"/>{{ end }}
+    <use href="#parcel-bone" x="104" y="312"/>
+    {{- range $i, $point := .portals }}<g transform="translate({{ add 104 (mul (index . 0) 72) }} {{ add 88 (mul (index . 1) 56) }})"><use href="#parcel-portal"/><text class="dog-portal-label" y="6">{{ if $i }}B{{ else }}A{{ end }}</text></g>{{ end }}
+  </g>
+  <g id="dog-player" transform="translate(104 200)">
+    <ellipse cy="17" rx="26" ry="6" fill="#25395a" opacity=".25"/>
+    <g id="dog-hop"><g id="dog-drawing" stroke="#64331f" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+      <path id="dog-tail" d="M-17 1q-9-2-12-13-10 9-1 18 6 6 14 3" fill="#fffcdf"/>
+      <path d="M-21 5q-2-13 9-15L8-8q7 3 7 11l-4 13H4l-1-6h-11l-2 6h-9Z" fill="#df7936"/>
+      <path d="M-17 11q9-1 8 6h-10Zm22 0q8-1 8 6H4Z" fill="#fff5dd"/>
+      <path d="M-4-4q-12-8-19-6l5 5-4 4 16 2Z" fill="#326be1" stroke="#183880"/>
+      <path d="M-6-12Q-9-25-5-32q6-1 14 7h6q6-7 11-7 3 6 0 17 6 14-6 17Q-5 6-6-12Z" fill="#fd9a45"/>
+      <path d="M-3-28q3 0 7 6l-6 4Zm25 7 2-7-6 6Z" stroke="none" fill="#a74f36"/>
+      <path d="M13-24q-3 4-2 12-3 6-14 4Q2 5 20 1q12-2 9-11-3-3-10-2Z" fill="#fff7df" stroke="none"/>
+      <path d="M24-11q9-1 7 5-2 8-14 8" fill="#fff7df"/>
+      <path d="M3-16q2-2 4 0" stroke="#8f4526" fill="none"/>
+      <ellipse cx="7" cy="-12" rx="2.7" ry="3.5" fill="#202d42" stroke="none"/>
+      <circle cx="8" cy="-13" r="1" stroke="none" fill="white"/>
+      <circle cx="21" cy="-14" r="2.3" fill="#202d42" stroke="none"/>
+      <ellipse cx="3" cy="-7" rx="3" ry="2" fill="#f67652" stroke="none"/>
+      <path d="M19-10q5-2 6 0l-3 3Z" fill="#202d42" stroke="#202d42"/>
+      <path d="M22-7q-2 5-7 3" fill="none" stroke-width="1.5"/>
+      <path d="M-5-4q11 6 22 4l-4 7Q0 6-7 1Z" fill="#245ad0" stroke="#163779"/>
+      <circle cx="9" cy="6" r="3" fill="#ffcf51" stroke-width="1.3"/>
+    </g></g>
+  </g>
+  <g id="dog-burst" opacity="0" stroke="#ffab24" stroke-linecap="round" stroke-width="4">
+    <path d="M0-23v-11M0 23v11M-23 0h-11M23 0h11M-16-16l-7-7M16 16l7 7M16-16l7-7M-16 16l-7 7"/>
+  </g>
+</svg>

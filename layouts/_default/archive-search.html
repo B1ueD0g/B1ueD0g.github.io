@@ -34,130 +34,130 @@
   "synonyms" $synonyms
 -}}
 
-<div class="search-app" data-search-app>
-  <header class="page-header search-page-header">
-    <p class="search-page-kicker">Archive Search</p>
-    <h1>{{ .Title }}</h1>
-    <p class="search-page-lead">检索长期研究记录、技术实践、标准工作与翻译笔记。</p>
-  </header>
+<div class="journal-index search-app" data-search-app>
+  {{- partial "journal_heading.html" (dict "page" . "kicker" "Full-text search") }}
 
-  <section class="search-stage" aria-label="站内搜索">
-    <div class="search-command">
-      <div class="search-command-shell">
-        <span class="search-command-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none">
-            <circle cx="11" cy="11" r="6.5"></circle>
-            <path d="M16 16L21 21"></path>
-          </svg>
-        </span>
-        <label class="search-command-label" for="search-query-input">Search archive</label>
-        <input id="search-query-input" type="search" placeholder="搜索标题、标签、摘要与正文" autocomplete="off" enterkeyhint="search">
-        <button type="button" id="search-query-clear" class="search-command-clear" hidden>清除</button>
-      </div>
-      <div class="search-command-meta">
-        <p id="search-status" class="search-status">正在准备轻量搜索索引…</p>
-        <div class="search-shortcuts" aria-hidden="true">
-          <span><kbd>/</kbd> Focus</span>
-          <span><kbd>↑ ↓</kbd> Navigate</span>
-        </div>
-      </div>
+  <noscript>
+    <style>.search-app :is(.search-command,.search-options,.search-result-top){display:none}.search-app .search-layout{display:block}</style>
+    <p class="index-description">请启用 JavaScript 以检索全文。下方列出最近的文章，也可以浏览<a href="{{ "posts/" | relURL }}">全部文章</a>。</p>
+  </noscript>
+  <section class="search-command" role="search" aria-label="站内搜索">
+    <div class="search-command-shell">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" width="24" height="24" aria-hidden="true">
+        <circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/>
+      </svg>
+      <input id="search-query-input" type="search" aria-label="搜索标题、标签、摘要与正文" placeholder="搜索标题、标签、摘要与正文" autocomplete="off" enterkeyhint="search" aria-controls="search-results">
+      <button type="button" id="search-query-clear" hidden>清除</button>
     </div>
-
-    <div class="search-guide-tags" aria-label="推荐主题">
-      <span>Suggested:</span>
-      {{- range first 7 $quickTags }}
-      <button type="button" data-search-tag="{{ . }}">#{{ . }}</button>
-      {{- end }}
+    <div class="search-command-meta">
+      <p id="search-status" role="status">正在准备搜索索引…</p>
+      <span class="search-shortcuts" aria-hidden="true"><kbd>/</kbd> 聚焦　<kbd>↑</kbd> <kbd>↓</kbd> 选择结果</span>
     </div>
-
-    <section class="search-filters" aria-label="搜索筛选">
-      <div class="search-filter-group">
-        <span class="search-filter-heading">Year</span>
-        <div class="search-filter-row search-filter-row-years">
-          <button type="button" data-filter-year="" class="is-active">All</button>
-          {{- range $years }}
-          <button type="button" data-filter-year="{{ . }}">{{ . }}</button>
-          {{- end }}
-        </div>
-      </div>
-      {{- if gt (len $filterTags) 0 }}
-      <details class="search-more-filters">
-        <summary>更多标签 <span>{{ printf "%02d" (len $filterTags) }}</span></summary>
-        <div class="search-filter-row search-filter-row-tags">
-          <button type="button" data-filter-tag="" class="is-active">All tags</button>
-          {{- range $filterTags }}
-          <button type="button" data-filter-tag="{{ . }}">#{{ . }}</button>
-          {{- end }}
-        </div>
-      </details>
-      {{- end }}
-      <details class="search-guide-notes">
-        <summary>同义词提示</summary>
-        <div class="search-guide-synonyms">
-          {{- range $synonymHints }}
-          <button type="button" data-search-hint="{{ . }}">{{ . }}</button>
-          {{- end }}
-        </div>
-      </details>
-    </section>
   </section>
 
-  <div id="search-recent" class="search-recent" hidden>
-    <span>Recent:</span>
-    <div id="search-recent-list" class="search-recent-list"></div>
-    <button type="button" id="search-recent-clear">Clear</button>
-  </div>
-  <div id="search-synonym-tip" class="search-synonym-tip" hidden></div>
-  <div id="search-active-state" class="search-active-state" hidden></div>
-  <div id="search-loading" class="search-loading" role="status" hidden>搜索索引加载中…</div>
-  <div id="search-empty" class="search-empty" hidden>
-    <p>没有找到结果，试试更短的关键词或推荐主题。</p>
-    <div class="search-empty-actions">
-      {{- range first 6 $quickTags }}
-      <button type="button" data-empty-tag="{{ . }}">#{{ . }}</button>
-      {{- end }}
-    </div>
-    <div class="search-empty-latest">
-      <span>Latest Dispatches</span>
-      {{- range $latestPosts }}
-      <a href="{{ .RelPermalink }}">{{ .Title }}</a>
-      {{- end }}
-    </div>
-  </div>
-
-  <section class="search-results-shell search-results-shell-compact" aria-label="搜索结果">
-    <div class="search-results-main">
-      <div id="search-results-count" class="search-results-count" role="status" aria-live="polite">
-        <span class="search-results-label">Results</span>
-        <span class="search-results-total">{{ printf "%02d" (len $posts) }}</span>
-        <span class="search-results-help">Showing {{ printf "%02d" (len $initialPosts) }} · ↑ ↓ Navigate</span>
-      </div>
-      <div id="search-results" class="search-results" data-prerendered="true">
-        {{- range $index, $post := $initialPosts }}
-        {{- $summary := $post.Params.summary | default $post.Summary | plainify | htmlUnescape | truncate 180 -}}
-        <article class="search-result-card search-result-card-prerendered" data-result-index="{{ $index }}">
-          <div class="search-result-meta">
-            <time class="search-result-date" datetime="{{ $post.Date.Format "2006-01-02" }}">{{ $post.Date.Format "2006-01-02" }}</time>
+  <div class="search-layout">
+    <details class="search-options">
+      <summary>按年份或主题筛选</summary>
+      {{- /* Set the initial disclosure before first paint, even if the search module loads late. */}}
+      <script>
+        document.currentScript.parentElement.open = !matchMedia("(max-width: 820px)").matches;
+      </script>
+      <div class="search-filters">
+        <div class="search-filter-group" role="group" aria-label="年份">
+          <h2>年份</h2>
+          <div class="search-filter-row search-filter-row-years">
+            <button type="button" data-filter-year="" class="is-active" aria-label="全部年份">全部</button>
+            {{- range $years }}
+            <button type="button" data-filter-year="{{ . }}">{{ . }}</button>
+            {{- end }}
           </div>
-          <div class="search-result-body">
-            <div class="search-result-top">
-              <div class="search-result-tags">
-                {{- range first 2 ($post.Params.tags | default (slice)) }}
-                <button type="button" class="search-result-tag" data-result-tag="{{ . }}">#{{ . }}</button>
-                {{- end }}
-              </div>
-            </div>
-            <h2 class="search-result-title"><a href="{{ $post.RelPermalink }}">{{ $post.Title }}</a></h2>
-            <p class="search-result-excerpt">{{ $summary }}</p>
+        </div>
+        <div class="search-filter-group" role="group" aria-label="主题">
+          <h2>主题</h2>
+          <div class="search-filter-row search-guide-tags">
+            <button type="button" data-filter-tag="" class="is-active">全部主题</button>
+            {{- range first 7 $quickTags }}
+            <button type="button" data-search-tag="{{ . }}">{{ . }}</button>
+            {{- end }}
           </div>
-        </article>
+        </div>
+        {{- if gt (len $filterTags) 0 }}
+        <details class="search-more-filters">
+          <summary>更多标签 <span>{{ printf "%02d" (len $filterTags) }}</span></summary>
+          <div class="search-filter-row search-filter-row-tags">
+            {{- range $filterTags }}
+            <button type="button" data-filter-tag="{{ . }}">{{ . }}</button>
+            {{- end }}
+          </div>
+        </details>
         {{- end }}
+        <details class="search-guide-notes">
+          <summary>同义词提示</summary>
+          <div class="search-guide-synonyms">
+            {{- range $synonymHints }}
+            <button type="button" data-search-hint="{{ . }}">{{ . }}</button>
+            {{- end }}
+          </div>
+        </details>
       </div>
-      <div id="search-load-more" class="search-load-more" hidden>
-        <button type="button" id="search-load-more-button">Show more results</button>
+    </details>
+    <div class="search-results-main">
+      <div id="search-recent" class="search-recent" hidden>
+        <span>最近搜索</span>
+        <div id="search-recent-list" class="search-recent-list"></div>
+        <button type="button" id="search-recent-clear">清除</button>
       </div>
+      <div id="search-synonym-tip" class="search-synonym-tip" hidden></div>
+      <div id="search-active-state" class="search-active-state" hidden></div>
+      <div id="search-loading" class="search-loading" role="status" hidden>搜索索引加载中…</div>
+      <div id="search-empty" class="search-empty" hidden>
+        <p>没有符合条件的文章。试试其他关键词，或重置筛选。</p>
+        <div class="search-empty-actions">
+          {{- range first 6 $quickTags }}
+          <button type="button" data-empty-tag="{{ . }}">#{{ . }}</button>
+          {{- end }}
+        </div>
+        <div class="search-empty-latest">
+          <span>近期文章</span>
+          {{- range $latestPosts }}
+          <a href="{{ .RelPermalink }}">{{ .Title }}</a>
+          {{- end }}
+        </div>
+      </div>
+
+      <section aria-label="搜索结果">
+        <div id="search-results-count" class="search-results-count">
+          <span class="search-results-label">搜索结果</span>
+          <span class="search-results-total">{{ printf "%02d" (len $posts) }}</span>
+          <span class="search-results-help">已显示 {{ len $initialPosts }} 篇</span>
+        </div>
+        <div id="search-results" class="search-results" data-prerendered="true">
+          {{- range $index, $post := $initialPosts }}
+          {{- $summary := $post.Params.summary | default $post.Summary | plainify | htmlUnescape | truncate 180 -}}
+          <article class="search-result-card search-result-card-prerendered" data-result-index="{{ $index }}">
+            <div class="search-result-meta">
+              <time class="search-result-date" datetime="{{ $post.Date.Format "2006-01-02" }}">{{ $post.Date.Format "2006-01-02" }}</time>
+            </div>
+            <div class="search-result-body">
+              <div class="search-result-top">
+                <div class="search-result-tags">
+                  {{- range first 2 ($post.Params.tags | default (slice)) }}
+                  <button type="button" class="search-result-tag" data-result-tag="{{ . }}">#{{ . }}</button>
+                  {{- end }}
+                </div>
+              </div>
+              <h2 class="search-result-title"><a href="{{ $post.RelPermalink }}">{{ partial "journal_title.html" $post.Title }}</a></h2>
+              <p class="search-result-excerpt">{{ $summary }}</p>
+            </div>
+          </article>
+          {{- end }}
+        </div>
+        <div id="search-load-more" class="search-load-more" hidden>
+          <button type="button" id="search-load-more-button">显示更多</button>
+        </div>
+      </section>
     </div>
-  </section>
+  </div>
 </div>
 
 <script id="search-config" type="application/json">{{ $searchConfig | jsonify | safeJS }}</script>

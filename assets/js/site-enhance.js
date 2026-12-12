@@ -113,20 +113,12 @@
     function setupRevealOnScroll() {
       var nodes = Array.prototype.slice.call(
         document.querySelectorAll(
-          ".home-info, .home-surface-card, .about-pro .about-block, .post-entry, .post-entry-with-date, .search-command, .search-guide, .search-filters, .search-recent, .search-empty"
+          ".about-block > h2, .index-entry"
         )
       );
       if (nodes.length === 0) return;
 
-      nodes.forEach(function (node, index) {
-        node.classList.add("bd-reveal");
-        node.style.setProperty("--bd-reveal-delay", String((index % 6) * 35) + "ms");
-      });
-
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) {
-        nodes.forEach(function (node) {
-          node.classList.add("is-revealed");
-        });
         return;
       }
 
@@ -134,19 +126,68 @@
         function (entries, currentObserver) {
           entries.forEach(function (entry) {
             if (!entry.isIntersecting) return;
-            entry.target.classList.add("is-revealed");
+            if (entry.boundingClientRect.top > 0 && !document.hidden) entry.target.classList.add("is-revealed");
             currentObserver.unobserve(entry.target);
           });
         },
         {
           rootMargin: "0px 0px -8% 0px",
-          threshold: 0.08,
+          threshold: 0,
         }
       );
 
       nodes.forEach(function (node) {
         observer.observe(node);
       });
+    }
+
+    function setupMenuInk() {
+      var menu = document.getElementById("menu");
+      if (!menu) return;
+      var active = menu.querySelector("a[aria-current]");
+      if (!active) return;
+      var motion = window.matchMedia("(prefers-reduced-motion: no-preference)");
+      if (!motion.addEventListener) return;
+      var hovered = null;
+      var focused = null;
+
+      function redraw() {
+        if (!motion.matches) {
+          menu.removeAttribute("data-ink");
+          return;
+        }
+        var link = hovered || focused || active;
+        var bounds = menu.getBoundingClientRect();
+        var item = link.getBoundingClientRect();
+        // Match the existing underline exactly, including the two-row masthead.
+        var offset = parseFloat(getComputedStyle(active, "::after").bottom);
+        if (!item.width || !Number.isFinite(offset)) return;
+        menu.style.setProperty("--ink-x", item.left - bounds.left + "px");
+        menu.style.setProperty("--ink-width", item.width);
+        menu.style.setProperty("--ink-bottom", bounds.bottom - item.bottom + offset + "px");
+        menu.setAttribute("data-ink", "");
+      }
+      menu.querySelectorAll("a").forEach(function (link) {
+        link.addEventListener("pointerenter", function (event) {
+          if (event.pointerType === "touch") return;
+          hovered = link;
+          redraw();
+        });
+        link.addEventListener("focus", function () {
+          if (!link.matches(":focus-visible")) return;
+          hovered = null;
+          focused = link;
+          redraw();
+        });
+      });
+      menu.addEventListener("pointerleave", function () { hovered = null; redraw(); });
+      menu.addEventListener("focusout", function () { focused = null; redraw(); });
+      window.addEventListener("pageshow", function () { hovered = null; redraw(); });
+      motion.addEventListener("change", redraw);
+      if ("ResizeObserver" in window) new ResizeObserver(redraw).observe(menu);
+      else window.addEventListener("resize", redraw);
+      if (document.fonts) document.fonts.ready.then(redraw);
+      redraw();
     }
 
     function setupEditorialMotion() {
@@ -161,7 +202,7 @@
         point = null;
         root.removeAttribute("data-bd-motion");
         if (!hero) return;
-        ["--bd-pointer-x", "--bd-pointer-y", "--bd-field-x", "--bd-field-y"].forEach(function (name) {
+        ["--bd-field-x", "--bd-field-y"].forEach(function (name) {
           hero.style.removeProperty(name);
         });
       }
@@ -176,8 +217,6 @@
           var bounds = hero.getBoundingClientRect();
           var x = Math.max(0, Math.min(1, (point.x - bounds.left) / Math.max(1, bounds.width)));
           var y = Math.max(0, Math.min(1, (point.y - bounds.top) / Math.max(1, bounds.height)));
-          hero.style.setProperty("--bd-pointer-x", (x * 100).toFixed(2) + "%");
-          hero.style.setProperty("--bd-pointer-y", (y * 100).toFixed(2) + "%");
           hero.style.setProperty("--bd-field-x", ((x - .5) * 16).toFixed(2) + "px");
           hero.style.setProperty("--bd-field-y", ((y - .5) * 12).toFixed(2) + "px");
           root.setAttribute("data-bd-motion", "active");
@@ -569,12 +608,18 @@
       function updateActive() {
         ticking = false;
         if (!offsets.length) return;
-        var pointer = (window.scrollY || 0) + Math.min(220, (window.innerHeight || 1) * 0.32);
-        var nextId = offsets[0].id;
+        var pointer = window.scrollY + Math.max(160, Math.min(220, window.innerHeight * 0.32));
+        var current = offsets[0];
         offsets.forEach(function (item) {
-          if (pointer >= item.top) nextId = item.id;
+          if (pointer >= item.top && item.top > current.top) current = item;
         });
-        setActive(nextId);
+        // Two desktop sections can share a row. Keep the chosen link active on that row.
+        var chosen = offsets.find(function (item) {
+          return item.top === current.top && "#" + item.id === window.location.hash;
+        });
+        // The last short section cannot always reach the sticky index.
+        var atEnd = window.scrollY > 0 && window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
+        setActive(atEnd ? offsets[offsets.length - 1].id : (chosen || current).id);
       }
 
       function requestUpdate() {
@@ -953,104 +998,6 @@
       });
     }
 
-    function setupColdLabSystem() {
-      var root = document.documentElement;
-      var body = document.body;
-      if (!body) return;
-
-      root.classList.add("bd-cold-lab");
-
-      var path = (window.location.pathname || "/").replace(/\/?$/, "/");
-      var mode = "archive";
-      if (body.classList.contains("home-page") || path === "/") mode = "home";
-      else if (path.indexOf("/search/") === 0) mode = "search";
-      else if (path.indexOf("/about/") === 0) mode = "about";
-      else if (document.querySelector(".post-single-editorial, article.post-single")) mode = "article";
-      body.setAttribute("data-lab-mode", mode);
-
-      function ensureAccent(container, className, html, prepend) {
-        if (!container || container.querySelector(":scope > ." + className)) return null;
-        var node = document.createElement("span");
-        node.className = className;
-        node.setAttribute("aria-hidden", "true");
-        if (html) node.innerHTML = html;
-        if (prepend) container.prepend(node);
-        else container.appendChild(node);
-        return node;
-      }
-
-      if (!document.querySelector(".bd-lab-frame")) {
-        var frame = document.createElement("div");
-        frame.className = "bd-lab-frame";
-        frame.setAttribute("aria-hidden", "true");
-        frame.innerHTML =
-          '<span class="bd-lab-corner bd-lab-corner-tl"></span>' +
-          '<span class="bd-lab-corner bd-lab-corner-tr"></span>' +
-          '<span class="bd-lab-corner bd-lab-corner-bl"></span>' +
-          '<span class="bd-lab-corner bd-lab-corner-br"></span>';
-        body.prepend(frame);
-      }
-
-      var homeHero = document.querySelector("body.home-page .home-info");
-      if (homeHero) {
-        ensureAccent(homeHero, "bd-lab-matrix", "", true);
-      }
-
-      var articleHeader = document.querySelector("article.post-single.post-single-editorial .editorial-header");
-      if (articleHeader) {
-        ensureAccent(articleHeader, "bd-lab-matrix", "", true);
-      }
-
-      var surfaces = Array.prototype.slice.call(
-        document.querySelectorAll(
-          ".home-surface-card, .search-result-card, .about-pro .about-block, .about-pro .about-work-item, .post-entry, .post-entry-with-date"
-        )
-      );
-      surfaces.forEach(function (surface, index) {
-        surface.style.setProperty("--bd-lab-index", String(index));
-        surface.setAttribute("data-lab-node", String(index + 1).padStart(2, "0"));
-      });
-
-      var headings = Array.prototype.slice.call(
-        document.querySelectorAll(".editorial-content h2[id], .post-content h2[id], .search-page-header h1, .about-pro .about-block h2")
-      );
-      headings.forEach(function (heading, index) {
-        heading.style.setProperty("--bd-lab-index", String(index));
-        if (!heading.getAttribute("data-lab-heading")) {
-          heading.setAttribute("data-lab-heading", String(index + 1).padStart(2, "0"));
-        }
-      });
-
-      var commandNodes = Array.prototype.slice.call(document.querySelectorAll(".search-command, .home-search-box"));
-      commandNodes.forEach(function (node) {
-        node.addEventListener("focusin", function () {
-          node.classList.add("is-lab-armed");
-          root.classList.add("bd-lab-input-active");
-        });
-        node.addEventListener("focusout", function () {
-          node.classList.remove("is-lab-armed");
-          root.classList.remove("bd-lab-input-active");
-        });
-      });
-
-      window.setTimeout(function () {
-        root.classList.add("bd-lab-online");
-      }, 80);
-
-      var ambientMedia = window.matchMedia("(min-width: 1024px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)");
-      if (mode === "home" && ambientMedia.matches) {
-        root.classList.add("bd-lab-ambient");
-        var ambientTimer = window.setTimeout(function () {
-          root.classList.remove("bd-lab-ambient");
-        }, 8000);
-        document.addEventListener("visibilitychange", function () {
-          if (!document.hidden) return;
-          window.clearTimeout(ambientTimer);
-          root.classList.remove("bd-lab-ambient");
-        }, { once: true });
-      }
-    }
-
     function copyEmail(email) {
       if (!email) return;
       function onResult(copied) {
@@ -1122,9 +1069,9 @@
 
     setupThemeToggleA11y();
     setupGeneratedA11yLabels();
-    setupColdLabSystem();
     setupRevealOnScroll();
     setupEditorialMotion();
+    setupMenuInk();
     setupSearchShortcut();
     setupReadingProgress();
     setupEditorialTocRail();

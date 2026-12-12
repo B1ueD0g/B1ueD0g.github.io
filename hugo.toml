@@ -94,6 +94,7 @@ keyLocation = "https://bluedog.website/7baa35b46459468eb9eeed80b9885b5b.txt"
 endpoint = "https://www.bing.com/indexnow"
 
 [params.assets]
+theme_color = "#fbfaf6"
 favicon = "/branding/favicon.ico"
 favicon16x16 = "/branding/favicon-16x16.png"
 favicon32x32 = "/branding/favicon-32x32.png"
@@ -109,8 +110,8 @@ text = "BlueDog’s Blog"
 mobileText = "BlueDog"
 
 [params.branding]
-themeColorLight = "#f4f4f2"
-themeColorDark = "#11151c"
+themeColorLight = "#fbfaf6"
+themeColorDark = "#101929"
 faviconSvgLight = "/branding/favicon-light.svg"
 faviconSvgDark = "/branding/favicon-dark.svg"
 

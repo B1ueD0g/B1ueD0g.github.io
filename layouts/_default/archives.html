@@ -1,0 +1,28 @@
+{{- define "main" }}
+{{- $posts := where site.RegularPages "Section" "posts" -}}
+{{- if site.Params.ShowAllPagesInArchive }}{{ $posts = site.RegularPages }}{{ end -}}
+{{- $years := where ($posts.GroupByPublishDate "2006") "Key" "ne" "0001" -}}
+<div class="journal-index">
+  {{- partial "journal_heading.html" (dict "page" . "kicker" "Timeline" "count" (len $posts)) }}
+  {{- with .Description }}<p class="index-description">{{ . | markdownify }}</p>{{ end }}
+  <nav class="article-year-nav" aria-label="按年份跳转">
+    {{- range $years }}<a href="#{{ .Key }}">{{ .Key }}</a>{{ end }}
+  </nav>
+  {{- range $years }}
+  {{- $year := .Key }}
+  <section class="index-chronology">
+    <h2 id="{{ $year }}"><a href="#{{ $year }}">{{ $year }}</a><small>{{ len .Pages }} 篇</small></h2>
+    {{- range .Pages.GroupByDate "January" }}
+    <div class="index-month">
+      <h3 id="{{ $year }}-{{ .Key }}"><a href="#{{ $year }}-{{ .Key }}">{{ .Key }}</a></h3>
+      <ul>
+        {{- range .Pages }}
+        <li><a href="{{ .RelPermalink }}"><time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "01.02" }}</time><span>{{ if .Draft }}[草稿] {{ end }}{{ partial "journal_title.html" .Title }}</span></a></li>
+        {{- end }}
+      </ul>
+    </div>
+    {{- end }}
+  </section>
+  {{- end }}
+</div>
+{{- end }}

@@ -92,6 +92,95 @@ async function newPage(browser,{width=1440,theme='light',reduce=true,storage}={}
  const page=await context.newPage();return {context,page};
 }
 async function reward(page,archive){const href=await page.locator('#dog-result-link').getAttribute('href');assert(archive.some(post=>post.url===href),'Reward is not in the current real archive');assert.equal((await page.request.get(new URL(href,base).href)).status(),200);return href;}
+// Exercise the rendered tile coordinates without calling a game API. A real
+// missing route can be required when running against the project's preview server.
+async function playByPoint(browser, width, missing) {
+ const mobile = width === 390;
+ const {page,context} = await newPage(browser,{width,reduce:mobile,theme:mobile?'dark':'light'});
+ const errors = [];
+ page.on('pageerror',e=>errors.push(e.message));
+ page.setDefaultTimeout(7500);
+ try {
+  const address = base + (missing ? '/research/sssssssss' : '/404.html');
+  await page.clock.install();
+  const response = await page.goto(address,{waitUntil:'load'});
+  assert.equal(response.status(),missing?404:200);
+  assert.equal(page.url(),address,'The missing URL was redirected');
+  await page.waitForSelector('.dog-not-found.is-playable');
+  if (missing) {
+   const reference = await page.request.get(base+'/404.html');
+   assert.equal(reference.status(),200);
+   for (const suffix of ['/missing-page','/research/no/such/path/?q=missing','/posts/不存在.html']) {
+    const get = await page.request.get(base+suffix), head = await page.request.head(base+suffix);
+    assert.equal(get.status(),404); assert.equal(head.status(),404);
+    assert.equal((await head.body()).length,0);
+    assert.equal(await get.text(),await reference.text(),'Unexpected server error document');
+    assert.equal(head.headers()['content-length'],get.headers()['content-length']);
+   }
+   for (const suffix of ['/','/research/','/posts/','/search/']) {
+    const live = await page.request.get(base+suffix);
+    assert.equal(live.status(),200);
+    assert(!(await live.text()).includes('id=dog-board'));
+   }
+  }
+  const map = await mapOf(page), board = page.locator('#dog-board');
+  const hit = async ([x,y]) => {
+   const bounds = await board.boundingBox();
+   const point = [bounds.x+(map.originX+x*map.stepX)*bounds.width/640,
+                  bounds.y+(map.originY+y*map.stepY)*bounds.height/400];
+   if (mobile) await page.touchscreen.tap(...point);
+   else await page.mouse.click(...point);
+  };
+  const waitAt = async point => page.waitForFunction(([x,y])=>{
+   const item = document.querySelector('#dog-board').dataset;
+   return +item.x===x && +item.y===y;
+  },point);
+  const initial = await stateOf(page);
+  await hit(map.walls[0].split(',').map(Number));
+  assert.deepEqual(await stateOf(page),initial,'Hitting a bush consumed a step');
+  await page.locator('#dog-hint').click();
+  assert.equal(await page.locator('#dog-route rect').count(),1);
+  assert.deepEqual(await stateOf(page),initial,'A hint moved the player');
+  // Dispatch Escape between two steps even when the browser host is busy.
+  // The first step is synchronous; the second belongs to the timer.
+  await page.clock.pauseAt(new Date(await page.evaluate(()=>Date.now()+1500)));
+  await hit(map.mailbox);
+  assert.equal((await stateOf(page)).moves,1);
+  assert(await page.locator('#dog-route rect').count(),'No pending path to interrupt');
+  await page.keyboard.press('Escape');
+  const stopped = await stateOf(page);
+  assert.equal(stopped.moves,1);
+  await page.clock.runFor(500);
+  assert.deepEqual(await stateOf(page),stopped,'Escape failed to stop automatic travel');
+  assert.equal(await page.locator('#dog-route > *').count(),0);
+  await page.clock.resume();
+  await start(page,map);
+  await hit(map.portals[0]);
+  await waitAt(map.portals[1]);
+  assert((await stateOf(page)).portalJumps>=1);
+  await start(page,map);
+  // If a route passed through a later star, its tile is already clear.
+  for (const star of map.stars) {
+   if (await page.locator('[data-fragment="'+pointKey(star)+'"]').isHidden()) continue;
+   await hit(star);
+   await waitAt(star);
+  }
+  assert.equal((await stateOf(page)).found,3);
+  await hit(map.mailbox);
+  await page.waitForSelector('#dog-board[data-phase=won]');
+  await page.waitForTimeout(600);
+  await layout(page,width);
+  assert(await page.locator('#dog-result-link').isVisible());
+  assert.equal(await page.locator('.dog-not-found').evaluate(e=>e.getAnimations({subtree:true}).length),0);
+  assert.deepEqual(errors,[]);
+  await page.screenshot({path:path.join(output,`${width}-point-win.png`),fullPage:true});
+  const archive = JSON.parse(await page.locator('#dog-archive').textContent());
+  const article = await reward(page,archive);
+  const link = page.locator('#dog-result-link');
+  await Promise.all([page.waitForURL(new URL(article,base).href),mobile ? link.tap() : link.click()]);
+ } finally { await context.close(); }
+}
+
 (async()=>{
  await fs.mkdir(output,{recursive:true});const browser=await chromium.launch({channel:'chrome',headless:true});const results=[],errors=[];
  try{
@@ -149,6 +238,8 @@ async function reward(page,archive){const href=await page.locator('#dog-result-l
    await ready(page);await Promise.all([page.waitForURL(u=>u.pathname.startsWith('/posts/')),page.locator('#dog-skip').click()]);assert(archive.some(post=>new URL(post.url,base).pathname===new URL(page.url()).pathname));
    results.push({width,theme,geometry,initialMap:map,challengeMap:challenge,challengeBonusFixtureAttempts:challengeBonusFixtureAttempts+1,freeScore,challengeScore,keyboardAndTouch:true,bonusOnce:true,challengeBoneExtraMoves:true,portalOnce:true,deliveryRequired:true,replay:true,next:true,shuffle:true,localBest:true,budgetLoss:true,inputIsolation:true,noPlayNetwork:true,undersizedNegativeRejected:true});await context.close();
   }
+  const missing = process.argv.includes('--probe-missing');
+  for (const width of [1440,390]) await playByPoint(browser,width,missing);
   // Storage denial and malformed records use the actual controller, not an emulated scoreboard.
   const storageResults=[];
   for(const storage of ['unavailable','{"free":-2,"challenge":"broken"}']){
@@ -171,7 +262,7 @@ async function reward(page,archive){const href=await page.locator('#dog-result-l
   const motion=await newPage(browser,{reduce:false});await ready(motion.page);const map=await mapOf(motion.page);let model=await start(motion.page,map);const normal=Object.keys(delta).find(direction=>destination(map,[model.x,model.y],direction));await step(motion.page,map,model,normal);assert(await motion.page.locator('#dog-hop').evaluate(e=>e.getAnimations().some(a=>a.playState==='running')),'Normal move has no event animation');await motion.page.waitForTimeout(550);assert.equal(await motion.page.locator('.dog-not-found').evaluate(e=>e.getAnimations({subtree:true}).filter(a=>a.playState==='running').length),0,'Idle game has perpetual animation');
   await motion.page.locator('#dog-hop').evaluate(e=>{e.__nativeAnimate=e.animate;e.animate=function(k,o){return this.__nativeAnimate(k,{...o,duration:10000});};});const again=Object.keys(delta).find(direction=>destination(map,[model.x,model.y],direction));await step(motion.page,map,model,again);assert(await motion.page.locator('#dog-hop').evaluate(e=>e.getAnimations().some(a=>a.playState==='running')));await motion.page.emulateMedia({reducedMotion:'reduce'});await motion.page.waitForFunction(()=>document.querySelector('.dog-not-found').getAnimations({subtree:true}).every(a=>a.playState!=='running'),null,{timeout:1000});await motion.context.close();
   const home=await newPage(browser);await home.page.goto(base+'/');assert.equal(await home.page.locator('script[src*=not-found],link[href*=not-found]').count(),0,'404 game assets leaked onto the home page');await home.context.close();assert.deepEqual(errors,[]);
-  await fs.writeFile(path.join(output,'results.json'),JSON.stringify({results,storageResults,persistedPerModeBest:true,noJS:6,compact320:true,missingBundleFallback:true,engineFailureFallback:true,finiteMotion:true,reducedChange:true,pageErrors:errors},null,2));
-  console.log('PASS: v2 404 game; 4 viewport/theme cases + 6 no-JS cases; independent portal movement, optional bonus once, delivery, both modes, replay/next/shuffle, local/session best, storage denial/corruption, keyboard/tap/input isolation, real article/search/skip, finite/reduced motion, no play network, geometry negative and page-local assets.');
+  await fs.writeFile(path.join(output,'results.json'),JSON.stringify({results,missing,pointControls:true,storageResults,persistedPerModeBest:true,noJS:6,compact320:true,missingBundleFallback:true,engineFailureFallback:true,finiteMotion:true,reducedChange:true,pageErrors:errors},null,2));
+  console.log('PASS: 404 game with point and touch routes, portal destinations, hints, cancellation and delivery; 4 viewport/theme cases + 6 no-JS cases; independent portal movement, optional bonus once, delivery, both modes, replay/next/shuffle, local/session best, storage denial/corruption, keyboard/tap/input isolation, real article/search/skip, finite/reduced motion, no play network, geometry negative and page-local assets.');
  }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

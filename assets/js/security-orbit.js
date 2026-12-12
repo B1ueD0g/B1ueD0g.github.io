@@ -5,6 +5,10 @@
   const field = orbit.querySelector("[data-security-orbit]");
   const modes = Array.from(orbit.querySelectorAll("[data-orbit-mode]"));
   const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const compact = window.matchMedia("(pointer: coarse), (max-width: 1000px)");
+  const view = document.getElementById("disclosure-view");
+  let preferList = null;
+  let rotatingView = false;
   const goldenAngle = Math.PI * (3 - Math.sqrt(5));
   const fullTurn = Math.PI * 2;
   const cloudPoints = new Map(Array.from(field.querySelectorAll("[data-orbit-panel]"), panel => {
@@ -34,6 +38,7 @@
   let suppressClick = false;
 
   function render() {
+    if (!rotatingView) return;
     const sine = Math.sin(angle);
     const cosine = Math.cos(angle);
     const pitchSine = Math.sin(pitch);
@@ -52,6 +57,7 @@
   }
 
   function measure() {
+    if (!rotatingView) return;
     const width = field.clientWidth;
     radius = Math.max(0, Math.min(width * 0.36, (width - 132) / 2, field.clientHeight * 0.39));
     field.style.setProperty("--orbit-diameter", `${radius * 2}px`);
@@ -70,7 +76,7 @@
   }
 
   function syncMotion() {
-    const animate = inView && !hovered && !keyboardFocus && !drag && !motion.matches && !document.hidden;
+    const animate = inView && !hovered && !keyboardFocus && !drag && rotatingView && !document.hidden;
     if (animate && !frameId) {
       lastFrame = 0;
       frameId = window.requestAnimationFrame(tick);
@@ -81,10 +87,26 @@
   }
 
   function syncPreference() {
-    field.toggleAttribute("data-orbit-ready", !motion.matches);
+    rotatingView = !motion.matches && !(preferList ?? compact.matches);
+    field.toggleAttribute("data-orbit-ready", rotatingView);
+    if (!rotatingView) {
+      drag = null;
+      suppressClick = false;
+      delete field.dataset.orbitDragging;
+    }
+    if (view) {
+      view.hidden = motion.matches;
+      view.textContent = rotatingView ? "切换到列表" : "切换到球形视图";
+    }
     measure();
     syncMotion();
   }
+
+  view?.addEventListener("click", () => {
+    preferList = rotatingView;
+    syncPreference();
+  });
+  compact.addEventListener("change", syncPreference);
 
   for (const mode of modes) {
     mode.addEventListener("change", () => {
@@ -112,7 +134,7 @@
   });
 
   field.addEventListener("pointerdown", event => {
-    if (motion.matches || !event.isPrimary || event.button !== 0) return;
+    if (!rotatingView || !event.isPrimary || event.button !== 0) return;
     drag = { id: event.pointerId, x: event.clientX, y: event.clientY, angle, pitch, moved: false };
     suppressClick = false;
     syncMotion();

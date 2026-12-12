@@ -28,6 +28,17 @@
   var activeStateNode = document.getElementById("search-active-state");
   var moreFilters = document.querySelector(".search-more-filters");
 
+  // A native disclosure keeps the first result close to the query on phones.
+  var filterPanel = document.querySelector(".search-options");
+  if (filterPanel) {
+    var compact = window.matchMedia("(max-width: 820px)");
+    function layoutFilters() {
+      filterPanel.open = !compact.matches || filterPanel.contains(document.activeElement);
+    }
+    if (compact.addEventListener) compact.addEventListener("change", layoutFilters);
+    else compact.addListener(layoutFilters);
+  }
+
   var recentStorageKey = "bluedog_recent_searches_v3";
   var recentMax = 6;
   var initialResultLimit = 8;
@@ -37,6 +48,7 @@
   var requestSerial = 0;
   var activeResultIndex = -1;
   var enginePromise = null;
+  var usingJSON = false;
   var synonymLookup = {};
   var state = { query: "", year: "", tag: "", autoJump: false };
 
@@ -159,13 +171,37 @@
 
   function initEngine() {
     if (enginePromise) return enginePromise;
-    enginePromise = (config.preferFallback ? loadFallbackEngine() : loadPagefindEngine())
-      .catch(function (error) {
-        if (config.preferFallback) throw error;
-        console.warn("Pagefind unavailable; using the local JSON fallback.");
-        return loadFallbackEngine();
-      });
+    usingJSON = !!config.preferFallback;
+    enginePromise = usingJSON ? loadFallbackEngine() : loadPagefindEngine();
     return enginePromise;
+  }
+
+  async function searchIndex(bundle, serial) {
+    var source = initEngine();
+    var timer;
+    try {
+      // Allow switching to JSON if either startup or a fragment stalls.
+      var deadline = new Promise(function (_, reject) {
+        if (!usingJSON && typeof fetch === "function") {
+          timer = window.setTimeout(function () { reject(new Error("Search timed out")); }, 5000);
+        }
+      });
+      var engine = await Promise.race([source, deadline]);
+      if (serial !== requestSerial) return;
+      if (engine.kind === "fallback") return searchFallback(engine, bundle);
+      return await Promise.race([searchPagefind(engine, bundle), deadline]);
+    } catch (error) {
+      if (serial !== requestSerial) return;
+      if (usingJSON || typeof fetch !== "function") throw error;
+      if (enginePromise === source) {
+        console.warn("Search interrupted. Using the local JSON index.");
+        usingJSON = true;
+        enginePromise = loadFallbackEngine();
+      }
+      return searchFallback(await enginePromise, bundle);
+    } finally {
+      window.clearTimeout(timer);
+    }
   }
 
   function getFilters() {
@@ -294,7 +330,8 @@
           dateISO: dateISO,
           tags: tags,
           summary: String(meta.summary || result.plain_excerpt || ""),
-          excerptHTML: result.excerpt || escapeHTML(meta.summary || result.plain_excerpt || ""),
+          excerptHTML: !bundle.raw && meta.summary ? escapeHTML(meta.summary) :
+            result.excerpt || escapeHTML(meta.summary || result.plain_excerpt || ""),
         },
       };
     });
@@ -332,15 +369,16 @@
   }
 
   function syncFilterButtons() {
-    document.querySelectorAll("[data-filter-year]").forEach(function (button) {
-      button.classList.toggle("is-active", (button.getAttribute("data-filter-year") || "") === state.year);
-    });
-    document.querySelectorAll("[data-filter-tag]").forEach(function (button) {
-      button.classList.toggle("is-active", (button.getAttribute("data-filter-tag") || "") === state.tag);
-    });
-    document.querySelectorAll("[data-search-tag]").forEach(function (button) {
-      button.classList.toggle("is-active", (button.getAttribute("data-search-tag") || "") === state.tag);
-    });
+    function select(attribute, value) {
+      document.querySelectorAll("[" + attribute + "]").forEach(function (button) {
+        var active = button.getAttribute(attribute) === value;
+        button.classList.toggle("is-active", active);
+        button.setAttribute("aria-pressed", String(active));
+      });
+    }
+    select("data-filter-year", state.year);
+    select("data-filter-tag", state.tag);
+    select("data-search-tag", state.tag);
     if (state.tag && moreFilters && moreFilters.querySelector('[data-filter-tag="' + CSS.escape(state.tag) + '"]')) {
       moreFilters.open = true;
     }
@@ -355,19 +393,18 @@
     window.history.replaceState({}, "", window.location.pathname + (query ? "?" + query : ""));
   }
 
-  function renderActiveState(total) {
+  function renderActiveState() {
     if (!activeStateNode) return;
     var pills = [];
-    if (state.query) pills.push('<span class="search-active-pill"><strong>Query</strong><em>' + escapeHTML(state.query) + "</em></span>");
-    if (state.year) pills.push('<span class="search-active-pill"><strong>Year</strong><em>' + escapeHTML(state.year) + "</em></span>");
-    if (state.tag) pills.push('<span class="search-active-pill"><strong>Tag</strong><em>#' + escapeHTML(state.tag) + "</em></span>");
+    if (state.query) pills.push('<span class="search-active-pill"><strong>关键词</strong><em>' + escapeHTML(state.query) + "</em></span>");
+    if (state.year) pills.push('<span class="search-active-pill"><strong>年份</strong><em>' + escapeHTML(state.year) + "</em></span>");
+    if (state.tag) pills.push('<span class="search-active-pill"><strong>标签</strong><em>#' + escapeHTML(state.tag) + "</em></span>");
     if (!pills.length) {
       activeStateNode.hidden = true;
       activeStateNode.innerHTML = "";
       return;
     }
-    pills.push('<span class="search-active-pill"><strong>Results</strong><em>' + String(total).padStart(2, "0") + "</em></span>");
-    activeStateNode.innerHTML = '<span class="search-active-label">Active</span><div class="search-active-pills">' + pills.join("") + '</div><button type="button" class="search-active-reset" data-search-reset>Reset</button>';
+    activeStateNode.innerHTML = '<div class="search-active-pills">' + pills.join("") + '</div><button type="button" class="search-active-reset" data-search-reset>重置筛选</button>';
     activeStateNode.hidden = false;
   }
 
@@ -379,7 +416,7 @@
       synonymTip.innerHTML = "";
       return;
     }
-    synonymTip.innerHTML = '<span class="search-synonym-intro">' + (total ? "Related terms:" : "Try related terms:") + "</span>" + terms.map(function (term) {
+    synonymTip.innerHTML = '<span class="search-synonym-intro">' + (total ? "相关词" : "试试这些词") + "</span>" + terms.map(function (term) {
       return '<button type="button" data-synonym-term="' + escapeHTML(term) + '">#' + escapeHTML(term) + "</button>";
     }).join("");
     synonymTip.hidden = false;
@@ -443,7 +480,7 @@
       return;
     }
 
-    resultsCount.innerHTML = '<span class="search-results-label">Results</span><span class="search-results-total">' + String(payload.total).padStart(2, "0") + '</span><span class="search-results-help">Showing ' + String(payload.items.length).padStart(2, "0") + " · ↑ ↓ Navigate</span>";
+    resultsCount.innerHTML = '<span class="search-results-label">搜索结果</span><span class="search-results-total">' + String(payload.total).padStart(2, "0") + '</span><span class="search-results-help">已显示 ' + payload.items.length + " 篇</span>";
     if (preservePrerendered) {
       resultCards().forEach(function (card) {
         card.classList.remove("search-result-card-prerendered");
@@ -455,6 +492,10 @@
         var record = item.record;
         var article = document.createElement("article");
         article.className = "search-result-card";
+        // Only fresh matches receive feedback. Keep the initial list and load-more stable.
+        if (requestSerial > 1 && resultLimit === initialResultLimit && index < 3) {
+          article.classList.add("is-new-result");
+        }
         article.setAttribute("data-result-index", String(index));
         article.innerHTML =
           '<div class="search-result-meta"><time class="search-result-date" datetime="' + escapeHTML(record.dateISO) + '">' + escapeHTML(record.dateISO) + "</time></div>" +
@@ -470,7 +511,7 @@
     if (loadMoreWrap && loadMoreButton) {
       var remaining = Math.max(0, payload.total - payload.items.length);
       loadMoreWrap.hidden = remaining === 0;
-      loadMoreButton.textContent = remaining ? "Show " + Math.min(resultStep, remaining) + " more" : "All results shown";
+      loadMoreButton.textContent = remaining ? "再显示 " + Math.min(resultStep, remaining) + " 篇" : "已显示全部文章";
     }
     if (payload.items.length) setActiveResult(0, false);
   }
@@ -482,7 +523,7 @@
     } else if (state.year || state.tag) {
       statusNode.textContent = "当前筛选得到 " + total + " 条记录。";
     } else {
-      statusNode.textContent = "按时间倒序浏览全部档案；输入关键词可检索正文。";
+      statusNode.textContent = "按发布时间从新到旧排列。";
     }
   }
 
@@ -501,17 +542,16 @@
     if (statusNode) statusNode.textContent = "正在检索…";
 
     try {
-      var engine = await initEngine();
       var bundle = buildQueryBundle(state.query);
-      var payload = engine.kind === "pagefind" ? await searchPagefind(engine, bundle) : await searchFallback(engine, bundle);
+      var payload = await searchIndex(bundle, serial);
       if (serial !== requestSerial) return;
       renderResults(payload, bundle);
-      renderActiveState(payload.total);
+      renderActiveState();
       renderSynonymTip(bundle, payload.total);
       renderStatus(payload.total);
       syncFilterButtons();
       syncURL();
-      if (emptyNode) emptyNode.hidden = payload.total !== 0 || !state.query;
+      if (emptyNode) emptyNode.hidden = payload.total !== 0;
       if (loadingNode) loadingNode.hidden = true;
       if (state.autoJump && payload.items.length) {
         state.autoJump = false;
@@ -555,13 +595,13 @@
     state.tag = "";
     if (input) input.value = "";
     syncFilterButtons();
+    if (input) input.focus();
     requestSearch();
   }
 
   function bindEvents() {
     if (!input) return;
     input.addEventListener("input", function () { requestSearch(); });
-    input.addEventListener("focus", function () { initEngine(); }, { once: true });
     input.addEventListener("keydown", function (event) {
       if (event.key === "Escape") {
         input.value = "";
@@ -670,7 +710,8 @@
     state.year = params.get("year") || "";
     state.tag = params.get("tag") || "";
     state.autoJump = params.get("autojump") === "1";
-    if (input) input.value = state.query;
+    // Preserve typing that began before the deferred script arrived.
+    if (input && !input.value) input.value = state.query;
     syncFilterButtons();
   }
 

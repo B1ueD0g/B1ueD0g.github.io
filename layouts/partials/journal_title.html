@@ -1,0 +1,7 @@
+{{- /* Keep a short subtitle intact if there is room. Plain text is escaped by Hugo. */ -}}
+{{- $parts := split . "：" -}}
+{{- if and (eq (len $parts) 2) (le (strings.RuneCount (index $parts 1)) 18) -}}
+  {{- index $parts 0 }}：<span class="title-phrase">{{ index $parts 1 }}</span>
+{{- else -}}
+  {{- . -}}
+{{- end -}}

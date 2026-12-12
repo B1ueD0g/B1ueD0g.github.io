@@ -2,36 +2,16 @@
 {{- $aboutData := site.Data.about -}}
 {{- $useProfileData := .Param "useProfileData" | default false -}}
 {{- $isResearch := eq (.Param "profileView") "research" -}}
-<article class="post-single about-single about-pro{{ if $isResearch }} research-pro{{ end }}">
-  <header class="post-header">
-    <div class="about-hero">
-      <div class="about-hero-copy">
-        <p class="about-hero-kicker">{{ if $isResearch }}Research & Works / 02{{ else }}Research Profile / 01{{ end }}</p>
-        <h1 class="post-title entry-hint-parent">{{ .Title }}</h1>
-        {{- with .Description }}
-        <div class="post-description">{{ . }}</div>
-        {{- end }}
-        {{- if not $isResearch }}
-        <div class="about-hero-topics" aria-label="Primary research areas">
-          <span>Security Research</span>
-          <span>Internet Standards</span>
-          <span>Technical Writing</span>
-        </div>
-        {{- end }}
-      </div>
-      {{- if $isResearch }}
-      <div class="about-hero-topics" aria-label="Primary research areas">
-        <span>Security Research</span>
-        <span>Internet Standards</span>
-        <span>Technical Writing</span>
-      </div>
+<article class="about-single about-pro{{ if $isResearch }} research-pro{{ end }}">
+  <header class="profile-heading">
+    <div class="profile-intro">
+      <p class="journal-kicker">{{ if $isResearch }}Research portfolio{{ else }}Author profile{{ end }}</p>
+      <h1 class="journal-title">{{ .Title }}</h1>
+      {{- with .Description }}
+      <p class="profile-description">{{ range $i, $part := split . "AI Agent 安全" }}{{ if $i }}<span class="keep-words">AI Agent 安全</span>{{ end }}{{ $part }}{{ end }}</p>
       {{- end }}
-      <div class="about-hero-connect">
-        <div class="about-social">
-          {{- partial "social_icons.html" (dict "align" "center") -}}
-        </div>
-      </div>
     </div>
+    {{- partial "social_icons.html" (dict "align" "center") -}}
   </header>
 
   {{- if and $useProfileData $aboutData }}
@@ -124,7 +104,10 @@
 
     {{- with $aboutData.security }}
     <section class="about-block about-block-security" id="about-security">
+      <div class="disclosure-heading">
       <h2>{{ .title }}</h2>
+      <button type="button" id="disclosure-view" aria-controls="security-orbit" hidden>列表视图</button>
+      </div>
       {{- $publicItems := slice }}
       {{- range .items }}
         {{- if and (eq .state "published") (not .closed_at) (not .withdrawn_at) }}

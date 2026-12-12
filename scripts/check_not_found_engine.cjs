@@ -88,7 +88,7 @@ function fixture(mode='free') {
   return map;
 }
 
-for (const name of ['createMap','createState','step','solve','validateMap']) assert.equal(typeof engine[name], 'function', `Missing UMD export ${name}`);
+for (const name of ['createMap','createState','step','solve','routeTo','validateMap']) assert.equal(typeof engine[name], 'function', `Missing UMD export ${name}`);
 const layouts = new Set(), wallLayouts = new Set(), placements = new Set();
 let generated = 0;
 for (let index=0; index<128; index++) for (const mode of ['free','challenge']) {
@@ -105,6 +105,15 @@ for (let index=0; index<128; index++) for (const mode of ['free','challenge']) {
   assert(solved.score >= 400 && Number.isSafeInteger(solved.score));
   if (mode==='challenge') assert(solved.remaining >= 0);
   const partial = walk(map,engine.createState(map),route.slice(0,Math.floor(route.length/2))).state;
+  for (const target of [...map.stars, map.bone, map.mailbox]) {
+    const expected = independentRoute(map,partial,target);
+    const actual = engine.routeTo(map,partial,target);
+    assert.equal(actual?.length,expected?.length,'Click route length disagrees with independent BFS');
+    if (actual) {
+      const end = walk(map,{...partial,mode:'free',remaining:null},actual).state;
+      assert.deepEqual([end.x,end.y],target,'Click route ends on the wrong tile');
+    }
+  }
   const independentRemainder = independentRoute(map,partial), productionRemainder = engine.solve(map,partial);
   assert(Array.isArray(productionRemainder)); assert.equal(productionRemainder.length,independentRemainder.length,'Partial-state solver is not shortest');
   assert.equal(walk(map,partial,productionRemainder).state.phase,'won');
@@ -132,11 +141,18 @@ for (const mode of ['free','challenge']) {
   const atWall = {...clone(initial),x:1,y:1}; const bush = takeStep(map,atWall,'right'); assert.equal(bush.moved,false); assert.deepEqual(bush.state,atWall);
 
   const portalState = {...clone(initial),x:0,y:4};
+  assert.deepEqual(engine.routeTo(map,portalState,[1,4]),['right'],'Tapping a gate must enter it');
+  assert.deepEqual(engine.routeTo(map,initial,map.start),[]);
+  for (const bad of [null,[-1,0],[7,4],[2,1],[1.2,2]]) assert.equal(engine.routeTo(map,initial,bad),null);
   const portal = takeStep(map,portalState,'right'); assert.equal(portal.moved,true); assert.deepEqual([portal.state.x,portal.state.y],[5,4]);
   assert.equal(portal.state.moves,1); assert.equal(portal.state.portalJumps,1); assert.equal(portal.events.filter(event=>event.type==='portal').length,1);
   const portalEvent = portal.events.find(event=>event.type==='portal'); assert.deepEqual(portalEvent.from,[1,4]); assert.deepEqual(portalEvent.to,[5,4]);
   if (mode==='challenge') assert.equal(portal.state.remaining,map.budget-1);
   const portalAgain = walk(map,portal.state,['left','right']).state; assert.deepEqual([portalAgain.x,portalAgain.y],[1,4]); assert.equal(portalAgain.portalJumps,2);
+  assert.deepEqual(engine.routeTo(map,portal.state,[5,4]),[]);
+  const back = walk(map,portal.state,engine.routeTo(map,portal.state,[1,4]));
+  assert.equal(back.state.portalJumps,2);
+  assert.deepEqual([back.state.x,back.state.y],[5,4]);
 
   const bone = takeStep(map,initial,'down'); assert.equal(bone.state.boneCollected,true); assert.equal(bone.state.score,50); assert.equal(bone.events.filter(event=>event.type==='bone').length,1);
   if (mode==='challenge') assert.equal(bone.state.remaining,map.budget+2);
@@ -155,10 +171,22 @@ for (const mode of ['free','challenge']) {
 }
 
 const challenge = fixture('challenge'), challengeInitial = engine.createState(challenge);
+const shortByOne = {...challengeInitial,remaining:5};
+const rescue = engine.hintRoute(challenge,shortByOne);
+assert.equal(rescue[0], 'down', 'A winnable hint must take the bonus detour');
+assert.equal(walk(challenge,shortByOne,rescue).state.phase,'won');
+assert.equal(engine.hintRoute(challenge,{...shortByOne,boneCollected:true}),null);
+assert.equal(engine.hintRoute(challenge,{...shortByOne,remaining:4}),null);
+const lateBone = {...challenge,bone:[5,3]};
+const oneStep = {...challengeInitial,x:4,y:2,collected:challenge.stars.slice(0,2).map(coordinate),remaining:1};
+assert.equal(engine.hintRoute(lateBone,oneStep),null,'Hint cannot use a bonus after the last move');
+const timely = {...challenge,bone:[4,3]};
+assert.equal(walk(timely,oneStep,engine.hintRoute(timely,oneStep)).state.phase,'won');
 const lastMove = {...clone(challengeInitial),x:5,y:2,collected:challenge.stars.map(coordinate),moves:challenge.budget-1,remaining:1,score:300};
 const lastWin = takeStep(challenge,lastMove,'right'); assert.equal(lastWin.state.phase,'won'); assert.equal(lastWin.state.remaining,0); assert.equal(lastWin.state.score,400); assert.equal(lastWin.state.delivered,true);
 const lastLose = takeStep(challenge,{...clone(challengeInitial),remaining:1,moves:challenge.budget-1},'right'); assert.equal(lastLose.state.phase,'lost'); assert.equal(lastLose.state.remaining,0); assert.equal(lastLose.state.delivered,false); assert(lastLose.events.some(event=>event.type==='lose'));
 assert.deepEqual(takeStep(challenge,lastLose.state,'left').state,lastLose.state);
+for (const ended of [lastLose,lastWin]) assert.equal(engine.routeTo(challenge,ended.state,challenge.start),null);
 const duplicate = clone(challenge); duplicate.stars[1]=duplicate.stars[0]; assert.throws(()=>engine.validateMap(duplicate),'Duplicate entity fixture accepted');
 const blockedStart = clone(challenge); blockedStart.walls.push(coordinate(blockedStart.start)); assert.throws(()=>engine.validateMap(blockedStart),'Wall on start fixture accepted');
 const disconnected = clone(challenge); disconnected.walls=['5,1','6,0','6,2']; disconnected.stars[2]=[6,1]; disconnected.mailbox=[6,3];
@@ -168,6 +196,7 @@ const malformed = clone(challenge); malformed.portals=[[1,4],[99,99]]; assert.th
 const earlyDelivery = {...fixture(),walls:['0,1','1,1','2,1','3,1','4,1','5,1'],start:[0,0],mailbox:[4,0],stars:[[1,0],[2,0],[3,0]],bone:[5,0],portals:[[0,2],[6,4]]};
 earlyDelivery.optimalMoves=independentRoute(earlyDelivery).length; earlyDelivery.budget=earlyDelivery.optimalMoves+8;
 assert.equal(independentRoute(earlyDelivery,null,null,true),null,'Early-delivery bonus trap fixture itself is wrong');
+assert.equal(engine.routeTo(earlyDelivery,engine.createState(earlyDelivery),earlyDelivery.bone),null,'A target cannot be reached by continuing past delivery');
 assert.throws(()=>engine.validateMap(earlyDelivery),'Strongly connected map with a terminal bonus trap was accepted');
 const invalidBudget=clone(challenge);invalidBudget.budget--;assert.throws(()=>engine.validateMap(invalidBudget),'Incorrect challenge budget accepted');
 const source=fs.readFileSync(enginePath,'utf8');

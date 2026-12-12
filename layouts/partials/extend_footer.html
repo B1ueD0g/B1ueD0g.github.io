@@ -1,6 +1,11 @@
 <footer class="custom-min-footer">
   <div class="footer-inner">
-    <p>{{ site.Params.footer.text | default "Progress, Not Perfection" }}</p>
+    <p><span aria-hidden="true">✦</span> {{ site.Params.footer.text | default "Progress, Not Perfection" }}</p>
+    <nav aria-label="站点索引">
+      <a href="{{ "archives/" | relLangURL }}">Archives</a>
+      <a href="{{ "categories/" | relLangURL }}">Categories</a>
+      <a href="{{ "index.xml" | relLangURL }}">RSS</a>
+    </nav>
     {{- with site.Params.footer.icp }}
     <a class="footer-icp notranslate" href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer" lang="zh-CN" translate="no">
       <span>{{ . }}</span>

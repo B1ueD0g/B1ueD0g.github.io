@@ -50,12 +50,7 @@
   <title>Short link not found | BlueDog's Blog</title>
   <meta name="description" content="这个短链接不存在或已经失效。">
   {{- end }}
-  <style>
-    :root{color-scheme:light dark;font-family:ui-sans-serif,system-ui,sans-serif;background:#f4f4f2;color:#11151c}
-    body{min-height:100vh;margin:0;display:grid;place-items:center;padding:24px;box-sizing:border-box}
-    main{width:min(560px,100%);border-top:2px solid currentColor;border-bottom:1px solid currentColor;padding:28px 0}
-    p{margin:0 0 12px;line-height:1.7}a{color:inherit;font-weight:700}
-  </style>
+  {{ partial "shortlink_style.html" . }}
 </head>
 <body>
   <main>

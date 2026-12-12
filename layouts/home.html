@@ -4,145 +4,94 @@
 {{- $posts = where $posts "Params.hiddenInHomeList" "!=" "true" -}}
 {{- $posts = $posts.ByDate.Reverse -}}
 {{- $latestPosts := first 3 $posts -}}
-{{- $latestStamp := "" -}}
-{{- $searchPath := "search/" | absLangURL -}}
-{{- if gt (len $latestPosts) 0 -}}
-  {{- $latestStamp = (index $latestPosts 0).Date.Format "2006.01.02" -}}
-{{- end -}}
-<div class="home-shell">
-  <section class="home-stage">
-    <article class="first-entry home-info">
-      <div class="home-depth-scene" aria-hidden="true">
-        <span class="home-depth-grid"></span>
+{{- $searchPath := "search/" | relLangURL -}}
+{{- $title := site.Params.homeInfoParams.Title | default "He is Exploring Everything." -}}
+<div class="journal-home">
+  <section class="home-info" aria-labelledby="home-title">
+    <div class="home-copy">
+      <p class="journal-kicker">Songbo Bu <span aria-hidden="true">/</span> Security Research</p>
+      <h1 id="home-title" lang="en">
+        {{- if strings.HasSuffix $title "Everything." -}}
+          {{ strings.TrimSuffix "Everything." $title }}<em>Everything<span>.</span></em>
+        {{- else -}}{{ $title }}{{- end -}}
+      </h1>
+    </div>
+    {{- with resources.Get "art/open-book.png" }}
+      {{- $small := .Resize "480x webp q82" }}
+      {{- $large := .Resize "1080x webp q82" }}
+      <div class="home-book">
+        <img class="home-art" src="{{ $large.RelPermalink }}"
+          srcset="{{ $small.RelPermalink }} 480w, {{ $large.RelPermalink }} 1080w"
+          sizes="(max-width: 700px) 42vw, (max-width: 1400px) 40vw, 580px"
+          width="{{ $large.Width }}" height="{{ $large.Height }}" alt="" aria-hidden="true" fetchpriority="high" decoding="async">
+        <button type="button" class="book-replay" aria-label="重播翻页动画" hidden></button>
       </div>
-      <svg class="home-field-map" viewBox="0 0 640 500" aria-hidden="true" focusable="false">
-        <g class="home-field-scene" fill="none">
-          <g class="home-field-orbit">
-            <circle cx="446" cy="216" r="168"/>
-            <circle cx="446" cy="216" r="112"/>
-            <circle cx="446" cy="216" r="56"/>
-            <path d="M258 216h376M446 28v376M327 97l238 238M327 335L565 97"/>
-          </g>
-          <path class="home-field-link" pathLength="1" d="M202 92h94l58 58h92v66l80 80h76"/>
-          <path class="home-field-link" pathLength="1" d="M282 356h80l84-84v-56l119-119"/>
-          <g class="home-field-node">
-            <circle cx="202" cy="92" r="5"/>
-            <circle cx="354" cy="150" r="5"/>
-            <circle cx="446" cy="216" r="8"/>
-            <circle cx="526" cy="296" r="5"/>
-            <circle cx="282" cy="356" r="5"/>
-            <circle cx="565" cy="97" r="5"/>
-          </g>
-        </g>
-      </svg>
-      <div class="home-hero-anchor" aria-hidden="true">
-        <span></span>
-      </div>
-      <p class="home-hero-kicker">Songbo Bu / Security Research</p>
-      <header class="entry-header">
-        <h1>{{ site.Params.homeInfoParams.Title | default "He is Exploring Everything." }}</h1>
-      </header>
-      <p class="home-hero-deck">安全研究者、标准贡献者与作者。这里记录网络安全、AI 安全、数据治理，以及把复杂问题做成可验证工程的过程。</p>
-
-      <div class="home-profile-line" aria-label="Research focus">
-        <span>Network Security</span>
-        <span>Agent Security</span>
-        <span>IETF / Standards</span>
-      </div>
-      <div class="home-primary-links">
-        <a class="home-primary-link" href="/research/">Research & Works <span aria-hidden="true">↗</span></a>
-        <a class="home-secondary-link" href="/about/">About Me <span aria-hidden="true">↗</span></a>
-      </div>
-
-      <div class="home-search-wrap">
-        <div class="home-search-box">
-          <label class="home-search-glyph" for="home-search-input" aria-label="搜索文章">
-            <svg viewBox="0 0 24 24" fill="none">
-              <circle cx="11" cy="11" r="6.5"></circle>
-              <path d="M16 16L21 21"></path>
-            </svg>
-          </label>
-          <input
-            id="home-search-input"
-            type="search"
-            placeholder="搜索标题、标签、关键词"
-            aria-label="Search posts"
-          />
-          <button id="home-search-btn" type="button">Search</button>
-        </div>
-
-        <div class="home-search-meta" aria-label="Search hints">
-          <p class="home-search-note">按标题、标签与全文关键词检索研究笔记。</p>
-          <span class="home-search-shortcut"><kbd>/</kbd> Focus</span>
-        </div>
-      </div>
-    </article>
-
-    <section class="home-curation" aria-label="Home curation">
-      <div class="home-curation-grid">
-        <article class="home-surface-card home-surface-card-stream">
-          <div class="home-surface-head">
-            <div class="home-surface-copy">
-              <p class="home-surface-kicker">Fresh Dispatches</p>
-              <p class="home-surface-caption">{{ $latestStamp }} · {{ printf "%02d" (len $posts) }} archive entries</p>
-            </div>
-            <a class="home-surface-link" href="/posts/">Archive</a>
-          </div>
-          <ol class="home-stream-list">
-            {{- range $index, $post := $latestPosts }}
-            <li class="home-stream-item">
-              <span class="home-stream-index">{{ printf "%02d" (add $index 1) }}</span>
-              <a class="home-stream-link" href="{{ $post.RelPermalink }}">
-                <span class="home-stream-date">{{ $post.Date.Format "2006.01.02" }}</span>
-                {{- if eq $index 0 }}<span class="home-stream-featured">推荐阅读</span>{{- end }}
-                <strong class="home-stream-title">{{ $post.Title }}</strong>
-                {{- if eq $index 0 }}
-                <span class="home-stream-summary">{{ $post.Params.summary | default $post.Summary | plainify | htmlUnescape | truncate 64 }}</span>
-                {{- end }}
-                {{- with first 2 ($post.Params.tags | default (slice)) }}
-                <span class="home-stream-tags">
-                  {{- range . }}
-                  <span>#{{ . }}</span>
-                  {{- end }}
-                </span>
-                {{- end }}
-              </a>
-            </li>
-            {{- end }}
-          </ol>
-        </article>
-
-        <article class="home-surface-card home-surface-card-atlas">
-          <div class="home-surface-head">
-            <div class="home-surface-copy">
-              <p class="home-surface-kicker">Theme Atlas</p>
-              <span class="home-surface-caption">{{ printf "%02d" (len (first 6 $quickTags)) }} active research lenses</span>
-            </div>
-          </div>
-          <div class="home-atlas-list">
-            {{- range first 6 $quickTags }}
-            <a href="{{ $searchPath }}?q={{ . | urlquery }}" data-home-search-tag="{{ . }}">
-              <span class="home-atlas-name">#{{ . }}</span>
-              <span class="home-atlas-action">Search</span>
-            </a>
-            {{- end }}
-          </div>
-        </article>
-      </div>
-    </section>
+      {{- $turn := resources.Get "js/book-turn.js" | minify | fingerprint }}
+      <script defer src="{{ $turn.RelPermalink }}" integrity="{{ $turn.Data.Integrity }}" crossorigin="anonymous"></script>
+    {{- end }}
+    <div class="home-bio">
+      <p>安全研究者、标准贡献者与作者。这里记录<span class="keep-words">网络安全</span>、<span class="keep-words">AI 安全</span>、数据治理，<span class="keep-words">以及</span>把复杂问题做成可验证工程的过程。</p>
+      <nav class="home-primary-links" aria-label="作者与研究">
+        <a href="{{ "research/" | relLangURL }}">Research &amp; Works <span aria-hidden="true">↗</span></a>
+        <a href="{{ "about/" | relLangURL }}">About Me <span aria-hidden="true">↗</span></a>
+      </nav>
+    </div>
   </section>
+
+  <div class="home-curation">
+    <section class="home-surface-card" aria-labelledby="recent-heading">
+      <div class="journal-heading">
+        <h2 id="recent-heading">Latest writing</h2>
+        <a href="{{ "posts/" | relLangURL }}">全部 {{ len $posts }} 篇 <span aria-hidden="true">→</span></a>
+      </div>
+      <ol class="home-stream-list">
+        {{- range $index, $post := $latestPosts }}
+        <li class="home-stream-item">
+          <a class="home-stream-link" href="{{ $post.RelPermalink }}">
+            <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2006.01.02" }}</time>
+            <strong class="home-stream-title">{{ partial "journal_title.html" $post.Title }}</strong>
+            <span class="home-arrow" aria-hidden="true">↗</span>
+          </a>
+          {{- if eq $index 0 }}
+          <p class="home-stream-summary">{{ $post.Params.summary | default $post.Summary | plainify | htmlUnescape | truncate 110 }}</p>
+          {{- end }}
+        </li>
+        {{- end }}
+      </ol>
+    </section>
+    <section class="home-surface-card home-tools" aria-labelledby="explore-heading">
+      <div class="journal-heading">
+        <h2 id="explore-heading">Explore</h2>
+        <a href="{{ "tags/" | relLangURL }}">所有标签 <span aria-hidden="true">→</span></a>
+      </div>
+      <form role="search" action="{{ $searchPath }}" method="get" class="home-search-box">
+        <label class="home-search-glyph" for="home-search-input" aria-hidden="true">
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8">
+            <circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/>
+          </svg>
+        </label>
+        <input id="home-search-input" type="search" name="q" placeholder="搜索标题、标签、关键词" aria-label="搜索文章" aria-keyshortcuts="/" enterkeyhint="search">
+        <kbd aria-hidden="true">/</kbd>
+        <button id="home-search-btn" type="submit" aria-label="搜索">→</button>
+      </form>
+      <nav class="home-atlas-list" aria-label="热门主题">
+        {{- range first 6 $quickTags }}
+        <a href="{{ $searchPath }}?q={{ . | urlquery }}" data-home-search-tag="{{ . }}"><span aria-hidden="true">#</span><span class="home-atlas-name">{{ . }}</span></a>
+        {{- end }}
+      </nav>
+    </section>
+  </div>
 </div>
 
 <script>
   window.addEventListener("DOMContentLoaded", function () {
     var searchPath = {{ $searchPath | jsonify | safeJS }};
     var input = document.getElementById("home-search-input");
-    var button = document.getElementById("home-search-btn");
     var searchBox = document.querySelector(".home-search-box");
     var searchGlyph = document.querySelector(".home-search-glyph");
     var defaultPrompt = "搜索标题、标签、关键词";
 
-    if (!input || !button) return;
+    if (!input || !searchBox) return;
 
     function track(name, props) {
       if (typeof window.BlueDogTrack === "function") {
@@ -153,11 +102,6 @@
     function submitSearch(autoJump) {
       var keyword = input.value.trim();
       var params = new URLSearchParams();
-      if (searchBox) {
-        searchBox.classList.remove("is-submitting");
-        void searchBox.offsetWidth;
-        searchBox.classList.add("is-submitting");
-      }
       if (!keyword) {
         window.location.href = searchPath;
         return;
@@ -173,7 +117,8 @@
       input.setAttribute("placeholder", value || defaultPrompt);
     }
 
-    button.addEventListener("click", function () {
+    searchBox.addEventListener("submit", function (event) {
+      event.preventDefault();
       submitSearch(false);
     });
 
@@ -185,23 +130,16 @@
     }
 
     input.addEventListener("keydown", function (event) {
-      if (event.key === "Enter") {
+      if (event.key === "Enter" && !event.isComposing && event.keyCode !== 229) {
         event.preventDefault();
         submitSearch(true);
       }
     });
 
-    input.addEventListener("focus", function () {
-      if (searchBox) searchBox.classList.add("is-armed");
-    });
-    input.addEventListener("blur", function () {
-      if (searchBox) searchBox.classList.remove("is-armed");
-    });
-
     document.querySelectorAll("[data-home-search-tag]").forEach(function (anchor) {
       var tagValue = anchor.getAttribute("data-home-search-tag") || "";
       anchor.addEventListener("pointerenter", function () {
-        setPreviewPrompt("Try #" + tagValue);
+        setPreviewPrompt("搜索 " + tagValue);
       });
       anchor.addEventListener("pointerleave", function () {
         setPreviewPrompt("");

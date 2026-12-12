@@ -1,0 +1,8 @@
+{{- define "main" }}
+<div class="journal-index">
+  {{- partial "journal_heading.html" (dict "page" . "kicker" (cond (eq .Type "tags") "Tag" "Category") "count" (len .Pages)) }}
+  {{- with .Description }}<p class="index-description">{{ . | markdownify }}</p>{{ end }}
+  {{- with .Content }}<div class="post-content">{{ . }}</div>{{ end }}
+  {{- partial "journal_entries.html" (dict "page" . "posts" .Pages.ByDate.Reverse) }}
+</div>
+{{- end }}

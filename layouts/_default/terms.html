@@ -1,0 +1,11 @@
+{{- define "main" }}
+<div class="journal-index">
+  {{- partial "journal_heading.html" (dict "page" . "kicker" "Subject index" "count" (len .Pages)) }}
+  {{- with .Description }}<p class="index-description">{{ . | markdownify }}</p>{{ end }}
+  <ul class="index-terms index-{{ .Type }}">
+    {{- range .Data.Terms.Alphabetical }}
+    <li><a href="{{ .Page.RelPermalink }}"><span>{{ .Page.LinkTitle }}</span><span class="index-quantity">{{ printf "%02d" .Count }} 篇</span></a></li>
+    {{- end }}
+  </ul>
+</div>
+{{- end }}

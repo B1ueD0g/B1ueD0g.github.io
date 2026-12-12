@@ -1,0 +1,58 @@
+{{- $paginator := .page.Paginate .posts -}}
+{{- $activeTerm := .page.RelPermalink -}}
+{{- if eq .page.Kind "section" }}
+{{- /* A year can span multiple pages. Link to its first occurrence only. */}}
+<nav class="article-year-nav" aria-label="按年份跳转">
+  {{- $seen := slice }}
+  {{- range $pager := $paginator.Pagers }}
+    {{- range $pager.Pages.GroupByDate "2006" }}
+      {{- if not (in $seen .Key) }}
+        {{- $seen = $seen | append .Key }}
+        {{- $local := eq $pager.PageNumber $paginator.PageNumber }}
+        <a href="{{ if not $local }}{{ $pager.URL | relURL }}{{ end }}#year-{{ .Key }}" data-year-page="{{ $pager.PageNumber }}">{{ .Key }}</a>
+      {{- end }}
+    {{- end }}
+  {{- end }}
+</nav>
+{{- end }}
+
+{{- range $paginator.Pages.GroupByDate "2006" }}
+<section class="index-year">
+  <h2 id="year-{{ .Key }}" class="article-year-divider">{{ .Key }}</h2>
+  {{- range .Pages }}
+  {{- $contentType := partial "content_type.html" . -}}
+  <article class="index-entry post-entry-with-date">
+    <div class="index-byline">
+      <time datetime="{{ .Date.Format "2006-01-02T15:04:05Z07:00" }}">{{ .Date | time.Format site.Params.DateFormat }}</time>
+      <span>{{ $contentType.label }}</span>
+    </div>
+    <div class="index-copy">
+      <h3><a class="index-story" href="{{ .RelPermalink }}">{{ if .Draft }}[草稿] {{ end }}{{ partial "journal_title.html" .Title }}</a></h3>
+      {{- if not (.Param "hideSummary") }}
+      <p>{{ .Summary | plainify | htmlUnescape | truncate 150 }}</p>
+      {{- end }}
+      {{- with first 3 (where (.GetTerms "tags") "RelPermalink" "ne" $activeTerm) }}
+      <div class="index-topics">
+        {{- range . }}<a href="{{ .RelPermalink }}">#{{ .LinkTitle }}</a>{{ end }}
+      </div>
+      {{- end }}
+    </div>
+  </article>
+  {{- end }}
+</section>
+{{- end }}
+
+{{- if gt $paginator.TotalPages 1 }}
+<nav class="article-pagination" aria-label="文章分页">
+  <div class="article-pagination-status">Page <strong>{{ $paginator.PageNumber }}</strong> / {{ $paginator.TotalPages }}</div>
+  <div class="article-pagination-controls">
+    {{- range $paginator.Pagers }}
+      {{- if eq .PageNumber $paginator.PageNumber }}
+      <span class="page-number is-current" aria-current="page">{{ .PageNumber }}</span>
+      {{- else }}
+      <a class="page-number" href="{{ .URL | relURL }}" aria-label="第 {{ .PageNumber }} 页">{{ .PageNumber }}</a>
+      {{- end }}
+    {{- end }}
+  </div>
+</nav>
+{{- end }}
