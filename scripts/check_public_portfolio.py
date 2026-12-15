@@ -16,6 +16,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 AUDIT = ROOT / "docs/public-security-audit-2026-12-01.json"
+VERAISON_AUDIT = ROOT / "docs/public-veraison-2026-12-15.json"
 CNA_AUDIT = ROOT / "docs/public-cna-records.json"
 CNA_REJECTIONS = ROOT / "docs/public-cve-rejections-2026-12-10.json"
 DISCLOSURE_ADDITIONS = ROOT / "docs/public-disclosure-additions-2026-12-07.json"
@@ -24,13 +25,24 @@ LEGACY_AUDIT = ROOT / "docs/public-security-audit-2026-10-17.json"
 REFRESH = ROOT / "docs/portfolio-refresh-2026-10-17.json"
 NEW_CVES = {f"CVE-2026-{number}" for number in range(137018, 137031)}
 HISTORICAL_CVES = {f"CVE-2022-{number}" for number in range(1407, 1410)}
+VERAISON_IDS = {
+    "GHSA-q46g-34w4-vhmp": "CVE-2026-151949",
+    "GHSA-jj9v-7353-35cv": "CVE-2026-152000",
+    "GHSA-9rfg-55gm-hwvw": "CVE-2026-152001",
+    "GHSA-ccfw-q8vr-cww3": "CVE-2026-152002",
+    "GHSA-cxxj-pvvx-6xcv": "CVE-2026-152003",
+    "GHSA-pv6g-4385-q8c8": "CVE-2026-152004",
+    "GHSA-ffg7-hfjp-rj7v": None,
+    "GHSA-86rg-3pxr-6h8c": None,
+}
 EXPECTED_CVES = {
     "CVE-2026-92701", "CVE-2026-92702", "CVE-2026-109358", "CVE-2026-100833",
     *(f"CVE-2026-{108265 + offset}" for offset in range(5)),
     *NEW_CVES,
     *HISTORICAL_CVES,
+    *(cve for cve in VERAISON_IDS.values() if cve),
 }
-INVENTORY_COUNTS_ERROR = "Wrong current inventory counts: expected 46 public, 25 CVE, 21 GHSA-only"
+INVENTORY_COUNTS_ERROR = "Wrong current inventory counts: expected 46 public, 31 CVE, 15 GHSA-only"
 ADDITIONAL_GHSA_ROLES = {
     "GHSA-p7cc-p7c9-j9xc": "finder",
     "GHSA-9hmw-wr3m-ggcf": "reporter",
@@ -201,8 +213,19 @@ def validate(data, audit, refresh):
     records = [*advisories, *cna_records, *additional_advisories, *research_records, *historical_records]
     records = [record for record in records if record.get("cve_id") not in rejected_ids]
     items = data["security"]["items"]
-    if len(advisories) != 39 or len(records) != 46 or sum(bool(r.get("cve_id")) for r in records) != 25 or sum(not r.get("cve_id") for r in records) != 21:
+    if len(advisories) != 39 or len(records) != 46 or sum(bool(r.get("cve_id")) for r in records) != 31 or sum(not r.get("cve_id") for r in records) != 15:
         errors.append(INVENTORY_COUNTS_ERROR)
+    veraison = [r for r in advisories if r["repo"] == "veraison/services"]
+    if {r["ghsa_id"]: r["cve_id"] for r in veraison} != VERAISON_IDS or len(veraison) != len(VERAISON_IDS):
+        errors.append("Veraison advisory assignments differ from the verified mappings")
+    for r in veraison:
+        cve = r.get("cve_id")
+        if (
+            r["url"] != f"https://github.com/veraison/services/security/advisories/{r['ghsa_id']}"
+            or r.get("cve_state") != ("RESERVED" if cve else None)
+            or r.get("cve_source") != (f"https://cveawg.mitre.org/api/cve-id/{cve}" if cve else None)
+        ):
+            errors.append("Veraison allocation evidence mismatch")
     if {r["cve_id"] for r in records if r.get("cve_id")} != EXPECTED_CVES:
         errors.append("Wrong current CVE identifier set")
     new_records = [r for r in advisories if r["ghsa_id"] in NEW_GHSAS]
@@ -307,6 +330,8 @@ def validate(data, audit, refresh):
             cve_url = f"https://www.cve.org/CVERecord?id={source['cve_id']}" if source.get("cve_id") else None
             if item.get("cve_url") != cve_url:
                 errors.append("CVE source mapping mismatch")
+            if (item.get("cve_state") == "RESERVED") != (source.get("cve_state") == "RESERVED"):
+                errors.append("CVE reservation state mismatch")
             source_label = "WPScan 公告" if source.get("assigner") == "WPScan" else "GitHub 公告"
             if source.get("vendor") and (source["vendor"] != item.get("vendor") or item.get("source_label") != source_label):
                 errors.append("Portfolio CVE has a mismatched vendor group or advisory label")
@@ -336,9 +361,18 @@ def validate_html(data, refresh, html):
     page = PortfolioHTML()
     page.feed(html)
     public = [x for x in data["security"]["items"] if x.get("state") == "published" and not x.get("closed_at") and not x.get("withdrawn_at")]
-    expected = [(x["title"].split(" · ")[0], x.get("cve_url") or x["url"], "cve" if x.get("cve_url") else "ghsa") for x in public]
+    expected = [
+        (x["title"].split(" · ")[0], x["url"] if x.get("cve_state") == "RESERVED" else x.get("cve_url") or x["url"],
+         "cve" if x.get("cve_url") else "ghsa")
+        for x in public
+    ]
     actual = [(x["attrs"]["data-disclosure-id"], x["attrs"].get("href"), x["panel"]) for x in page.orbit_items]
     assert Counter(actual) == Counter(expected), "Disclosure identifiers, panel assignment or official URLs missing, duplicated or swapped"
+    reserved = {x["title"].split(" · ")[0] for x in public if x.get("cve_state") == "RESERVED"}
+    for x in page.orbit_items:
+        attrs = x["attrs"]
+        for name in ("title", "aria-label"):
+            assert ("CVE 记录待公开" in attrs.get(name, "")) == (attrs["data-disclosure-id"] in reserved), "Incorrect reservation notice"
     assert Counter(page.security_links) == Counter(url for _, url, _ in expected), "Security section must contain only the current disclosure links"
     assert not page.obsolete_security_ui, "Removed featured cards, directory, intro or pause control must not be rendered"
     assert not page.security_credits, "Duplicate per-card credit elements must not be rendered"
@@ -418,6 +452,7 @@ def check_real_visibility_fixture(data, refresh):
 def main():
     data = yaml.safe_load((ROOT / "data/about.yaml").read_text())
     audit = json.loads(AUDIT.read_text())
+    audit["records"] = [r for r in audit["records"] if r["repo"] != "veraison/services"] + json.loads(VERAISON_AUDIT.read_text())["records"]
     audit["cna_records"] = json.loads(CNA_AUDIT.read_text())["records"]
     audit["cna_rejections"] = json.loads(CNA_REJECTIONS.read_text())["records"]
     additions = json.loads(DISCLOSURE_ADDITIONS.read_text())
@@ -430,6 +465,16 @@ def main():
     if errors:
         raise SystemExit("\n".join(errors))
     negative_count = 0
+    bad = deepcopy(audit)
+    veraison = [r for r in bad["records"] if r["repo"] == "veraison/services" and r["cve_id"]]
+    a, b = veraison[:2]
+    a["cve_id"], b["cve_id"] = b["cve_id"], a["cve_id"]
+    assert "Veraison advisory assignments differ from the verified mappings" in validate(data, bad, refresh)
+    negative_count += 1
+    bad = deepcopy(data)
+    next(x for x in bad["security"]["items"] if x.get("cve_state") == "RESERVED").pop("cve_state")
+    assert "CVE reservation state mismatch" in validate(bad, audit, refresh)
+    negative_count += 1
     for changes in ({"state": "closed"}, {"state": "draft"}, {"state": None}, {"withdrawn_at": "2026-10-17T00:00:00Z"}, {"closed_at": "2026-10-17T00:00:00Z"}):
         bad = deepcopy(data)
         bad["security"]["items"][0].update(changes)
@@ -522,7 +567,7 @@ def main():
         else:
             raise AssertionError("Rendered credit negative control was accepted")
     check_real_visibility_fixture(data, refresh)
-    print(f"PASS: 46 exact disclosure links (25 CVE, 21 GHSA-only); native mode radios and matching counts; removed directory and credits absent while ledger attribution stays verified; current IETF revisions, preprints and Works; canonical interview; {negative_count} rejected negative controls; real Hugo closed/draft/withdrawn visibility fixture.")
+    print(f"PASS: 46 exact disclosure links (31 CVE including 6 reserved, 15 GHSA-only); native mode radios and matching counts; removed directory and credits absent while ledger attribution stays verified; current IETF revisions, preprints and Works; canonical interview; {negative_count} rejected negative controls; real Hugo closed/draft/withdrawn visibility fixture.")
 
 
 if __name__ == "__main__":

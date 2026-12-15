@@ -14,7 +14,9 @@ const expectedCves = [
   'CVE-2026-92701', 'CVE-2026-92702', 'CVE-2026-109358', 'CVE-2026-100833',
   'CVE-2022-1407', 'CVE-2022-1408', 'CVE-2022-1409',
   ...Array.from({length:5}, (_, i) => `CVE-2026-${108265 + i}`),
-  ...Array.from({length:13}, (_, i) => `CVE-2026-${137018 + i}`)
+  ...Array.from({length:13}, (_, i) => `CVE-2026-${137018 + i}`),
+  'CVE-2026-151949',
+  ...Array.from({length:5}, (_, i) => `CVE-2026-${152000 + i}`)
 ].sort();
 const newGhsas = ['GHSA-qp28-6j56-j83v', 'GHSA-j83r-456j-5qj2', 'GHSA-58mm-x75f-qv9h', 'GHSA-83wg-c3jj-cf77', 'GHSA-2w6f-8xrm-f9xw', 'GHSA-gh56-wjpj-xppq', 'GHSA-4pqf-h3v4-fq3c', 'GHSA-4456-rr46-r7v6', 'GHSA-qrvp-grrm-qpqv'];
 const ietfUpdates = [
@@ -231,13 +233,18 @@ async function checkInteractions(browser, expected) {
 
 (async () => {
   const read = async name => JSON.parse(await fs.readFile(path.join(__dirname,'../docs',name),'utf8'));
-  const [ledger,inventory,cna,additions,rejections] = await Promise.all([
+  const [ledger,inventory,cna,additions,rejections,veraison] = await Promise.all([
     'profile-refresh-2026-10-04.json',
     'public-security-audit-2026-12-01.json',
     'public-cna-records.json',
     'public-disclosure-additions-2026-12-07.json',
-    'public-cve-rejections-2026-12-10.json'
+    'public-cve-rejections-2026-12-10.json',
+    'public-veraison-2026-12-15.json'
   ].map(read));
+  inventory.records = inventory.records.filter(r => r.repo !== 'veraison/services').concat(veraison.records);
+  assert.deepEqual(veraison.records.filter(r => !r.cve_id).map(r => r.ghsa_id).sort(),
+    ['GHSA-86rg-3pxr-6h8c','GHSA-ffg7-hfjp-rj7v']);
+  assert.equal(veraison.records.filter(r => r.cve_id && r.cve_state === 'RESERVED').length,6);
   const rejectedIds = new Set(rejections.records.filter(r => r.cve_state === 'REJECTED').map(r => r.cve_id));
   const records = [...inventory.records,...cna.records,...additions.research_records,...additions.historical_records,...additions.advisories]
     .filter(r => !rejectedIds.has(r.cve_id));
@@ -245,10 +252,14 @@ async function checkInteractions(browser, expected) {
   assert.equal(records.length,46);
   assert.equal(new Set(records.map(r => r.url)).size,46,'Duplicate evidence source');
   assert.deepEqual(records.filter(r => r.cve_id).map(r => r.cve_id).sort(),expectedCves);
-  assert.equal(records.filter(r => !r.cve_id).length,21);
+  assert.equal(records.filter(r => !r.cve_id).length,15);
   assert.deepEqual(records.filter(r => newGhsas.includes(r.ghsa_id)).map(r => r.ghsa_id).sort(),newGhsas.slice().sort());
   assert.equal(records.find(r => r.ghsa_id === 'GHSA-376m-h37w-4rvq').cve_id,'CVE-2026-109358');
-  const expected = records.map(r => ({id:r.cve_id || r.ghsa_id,href:r.cve_id ? `https://www.cve.org/CVERecord?id=${r.cve_id}` : r.url,mode:r.cve_id ? 'cve' : 'ghsa'}));
+  const expected = records.map(r => ({
+    id:r.cve_id || r.ghsa_id,
+    href:r.cve_id && r.cve_state !== 'RESERVED' ? `https://www.cve.org/CVERecord?id=${r.cve_id}` : r.url,
+    mode:r.cve_id ? 'cve' : 'ghsa'
+  }));
   const browser = await chromium.launch({channel:'chrome',headless:true});
   const results = [];
   await fs.mkdir(output,{recursive:true});
@@ -293,7 +304,7 @@ async function checkInteractions(browser, expected) {
           const wrongCount=bad(); wrongCount.counts.ghsa=['20']; assert.throws(() => validateOrbit(wrongCount,expected));
         }
         assert.deepEqual(errors,[]);
-        results.push({width,theme,cves:25,ghsas:21,nativeSwitch:true,keyboardSwitch:true,noOverflow:true});
+        results.push({width,theme,cves:expectedCves.length,ghsas:records.length-expectedCves.length,nativeSwitch:true,keyboardSwitch:true,noOverflow:true});
       } finally { await page.close(); }
     }
     const interactions = await checkInteractions(browser,expected);

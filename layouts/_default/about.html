@@ -144,7 +144,10 @@
           <div class="security-orbit-tags" id="security-orbit-links-{{ .mode }}" data-orbit-panel="{{ .mode }}" role="group" aria-label="{{ .label }}">
             {{- range .items }}
             {{- $id := index (split .title " · ") 0 }}
-            <a data-disclosure-id="{{ $id }}" draggable="false" href="{{ .cve_url | default .url }}" target="_blank" rel="noopener noreferrer" title="{{ .title }}">{{ $id }}</a>
+            {{- $reserved := eq .cve_state "RESERVED" }}
+            {{- $href := cond $reserved .url (.cve_url | default .url) }}
+            {{- $label := cond $reserved (printf "%s · 编号已分配，CVE 记录待公开，查看 GitHub 公告" .title) .title }}
+            <a data-disclosure-id="{{ $id }}" draggable="false" href="{{ $href }}" target="_blank" rel="noopener noreferrer" title="{{ $label }}"{{ if $reserved }} aria-label="{{ $label }}"{{ end }}>{{ $id }}</a>
             {{- end }}
           </div>
           {{- end }}

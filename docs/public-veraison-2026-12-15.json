@@ -1,0 +1,131 @@
+{
+  "checked_at": "2026-12-15T19:39:45+08:00",
+  "source": "https://api.github.com/repos/veraison/services/security-advisories?state=published&per_page=100",
+  "scope": "Public Veraison services advisories with accepted B1ueD0g Finder credit. CVE allocation and publication are distinct.",
+  "records": [
+    {
+      "ghsa_id": "GHSA-86rg-3pxr-6h8c",
+      "url": "https://github.com/veraison/services/security/advisories/GHSA-86rg-3pxr-6h8c",
+      "state": "published",
+      "published_at": "2026-10-16T15:20:05Z",
+      "updated_at": "2026-10-16T15:20:05Z",
+      "credit": {
+        "state": "accepted",
+        "type": "finder",
+        "user": "B1ueD0g"
+      },
+      "cve_id": null,
+      "repo": "veraison/services"
+    },
+    {
+      "ghsa_id": "GHSA-pv6g-4385-q8c8",
+      "url": "https://github.com/veraison/services/security/advisories/GHSA-pv6g-4385-q8c8",
+      "state": "published",
+      "published_at": "2026-10-01T04:49:38Z",
+      "updated_at": "2026-12-15T06:56:55Z",
+      "credit": {
+        "state": "accepted",
+        "type": "finder",
+        "user": "B1ueD0g"
+      },
+      "cve_id": "CVE-2026-152004",
+      "cve_source": "https://cveawg.mitre.org/api/cve-id/CVE-2026-152004",
+      "cve_state": "RESERVED",
+      "repo": "veraison/services"
+    },
+    {
+      "ghsa_id": "GHSA-cxxj-pvvx-6xcv",
+      "url": "https://github.com/veraison/services/security/advisories/GHSA-cxxj-pvvx-6xcv",
+      "state": "published",
+      "published_at": "2026-10-01T04:48:12Z",
+      "updated_at": "2026-12-15T00:53:50Z",
+      "credit": {
+        "state": "accepted",
+        "type": "finder",
+        "user": "B1ueD0g"
+      },
+      "cve_id": "CVE-2026-152003",
+      "cve_source": "https://cveawg.mitre.org/api/cve-id/CVE-2026-152003",
+      "cve_state": "RESERVED",
+      "repo": "veraison/services"
+    },
+    {
+      "ghsa_id": "GHSA-ffg7-hfjp-rj7v",
+      "url": "https://github.com/veraison/services/security/advisories/GHSA-ffg7-hfjp-rj7v",
+      "state": "published",
+      "published_at": "2026-10-01T04:47:08Z",
+      "updated_at": "2026-10-01T04:47:08Z",
+      "credit": {
+        "state": "accepted",
+        "type": "finder",
+        "user": "B1ueD0g"
+      },
+      "cve_id": null,
+      "repo": "veraison/services"
+    },
+    {
+      "ghsa_id": "GHSA-ccfw-q8vr-cww3",
+      "url": "https://github.com/veraison/services/security/advisories/GHSA-ccfw-q8vr-cww3",
+      "state": "published",
+      "published_at": "2026-10-01T04:45:51Z",
+      "updated_at": "2026-12-15T00:50:14Z",
+      "credit": {
+        "state": "accepted",
+        "type": "finder",
+        "user": "B1ueD0g"
+      },
+      "cve_id": "CVE-2026-152002",
+      "cve_source": "https://cveawg.mitre.org/api/cve-id/CVE-2026-152002",
+      "cve_state": "RESERVED",
+      "repo": "veraison/services"
+    },
+    {
+      "ghsa_id": "GHSA-9rfg-55gm-hwvw",
+      "url": "https://github.com/veraison/services/security/advisories/GHSA-9rfg-55gm-hwvw",
+      "state": "published",
+      "published_at": "2026-10-01T04:45:01Z",
+      "updated_at": "2026-12-15T00:47:02Z",
+      "credit": {
+        "state": "accepted",
+        "type": "finder",
+        "user": "B1ueD0g"
+      },
+      "cve_id": "CVE-2026-152001",
+      "cve_source": "https://cveawg.mitre.org/api/cve-id/CVE-2026-152001",
+      "cve_state": "RESERVED",
+      "repo": "veraison/services"
+    },
+    {
+      "ghsa_id": "GHSA-jj9v-7353-35cv",
+      "url": "https://github.com/veraison/services/security/advisories/GHSA-jj9v-7353-35cv",
+      "state": "published",
+      "published_at": "2026-10-01T04:43:40Z",
+      "updated_at": "2026-12-14T23:25:57Z",
+      "credit": {
+        "state": "accepted",
+        "type": "finder",
+        "user": "B1ueD0g"
+      },
+      "cve_id": "CVE-2026-152000",
+      "cve_source": "https://cveawg.mitre.org/api/cve-id/CVE-2026-152000",
+      "cve_state": "RESERVED",
+      "repo": "veraison/services"
+    },
+    {
+      "ghsa_id": "GHSA-q46g-34w4-vhmp",
+      "url": "https://github.com/veraison/services/security/advisories/GHSA-q46g-34w4-vhmp",
+      "state": "published",
+      "published_at": "2026-10-01T04:42:35Z",
+      "updated_at": "2026-12-14T23:22:18Z",
+      "credit": {
+        "state": "accepted",
+        "type": "finder",
+        "user": "B1ueD0g"
+      },
+      "cve_id": "CVE-2026-151949",
+      "cve_source": "https://cveawg.mitre.org/api/cve-id/CVE-2026-151949",
+      "cve_state": "RESERVED",
+      "repo": "veraison/services"
+    }
+  ]
+}
