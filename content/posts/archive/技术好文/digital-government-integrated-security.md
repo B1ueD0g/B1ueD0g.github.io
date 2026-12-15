@@ -1455,15 +1455,15 @@ L5不意味着无人管理，而意味着系统能够在明确责任和边界下
 
 [60] NIST. [Cybersecurity Framework 2.0](https://www.nist.gov/cyberframework), 2024.
 
-[61] NIST. [SP 800-207: Zero Trust Architecture](https://csrc.nist.gov/pubs/sp/800/207/final), 2020.
+[61] NIST. [SP 800-207: Zero Trust Architecture](https://doi.org/10.6028/NIST.SP.800-207), 2020.
 
-[62] NIST. [SP 800-53 Rev. 5: Security and Privacy Controls for Information Systems and Organizations](https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final), 2020，含后续更新.
+[62] NIST. [SP 800-53 Rev. 5: Security and Privacy Controls for Information Systems and Organizations](https://doi.org/10.6028/NIST.SP.800-53r5), 2020，含后续更新.
 
 [63] NIST. [AI 100-1: Artificial Intelligence Risk Management Framework (AI RMF 1.0)](https://doi.org/10.6028/NIST.AI.100-1), 2023.
 
 [64] NIST. [AI 600-1: Artificial Intelligence Risk Management Framework — Generative Artificial Intelligence Profile](https://doi.org/10.6028/NIST.AI.600-1), 2024.
 
-[65] NIST. [SP 800-218: Secure Software Development Framework](https://csrc.nist.gov/pubs/sp/800/218/final), 2022.
+[65] NIST. [SP 800-218: Secure Software Development Framework](https://doi.org/10.6028/NIST.SP.800-218), 2022.
 
 [66] CISA. [Zero Trust Maturity Model, Version 2.0](https://www.cisa.gov/resources-tools/resources/zero-trust-maturity-model), 2023.
 
